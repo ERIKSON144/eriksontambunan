@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PARETO DASHBOARD - MHU PROJECT</title>
+<style>
+  *{box-sizing:border-box;font-family:Arial,sans-serif}
+  body{background:#0a0a0a;color:white;margin:0;padding:10px}
+  .header{background:#FFC700;color:black;border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+  .header h1{font-size:18px;margin:0}
+  .header p{font-size:11px;margin:2px 0 0}
+  .header .right{text-align:right;font-size:11px;font-weight:bold}
+  .filter-bar{background:#1a1a1a;border:1px solid #333;border-radius:10px;padding:12px;margin-top:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+  .filter-bar label{font-size:11px;color:#ccc;display:block;margin-bottom:4px}
+  .filter-bar select{padding:8px;border-radius:6px;border:none;min-width:130px}
+  .btn{padding:9px 14px;border:none;border-radius:6px;cursor:pointer;font-weight:bold}
+  .btn-yellow{background:#FFC700}
+  .btn-dark{background:#222;color:white;border:1px solid #444}
+  .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+  .card{background:#1a1a1a;border-radius:10px;padding:14px;text-align:center}
+  .card small{color:#aaa;font-size:11px}
+  .card h2{margin:6px 0;font-size:28px}
+  .card .green{color:#00E5A0}.card .yellow{color:#FFC700}.card .red{color:#FF4D4D}
+  .box{background:#1a1a1a;border-radius:10px;padding:14px;margin-top:10px}
+  .box h3{margin:0 0 4px;font-size:14px}.box p{margin:0;color:#aaa;font-size:11px}
+  .bar-row{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px}
+  .bar-label{width:150px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar-track{flex:1;background:#2a2a2a;height:26px;border-radius:6px;overflow:hidden}
+  .bar-fill{height:100%;background:#FFC700;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-weight:bold;color:black;font-size:11px}
+  .bar-fill.teal{background:#00C2A8}
+  .bar-val{width:50px}
+  @media(max-width:600px){.kpi{grid-template-columns:repeat(2,1fr)}.bar-label{width:90px}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div><h1>PARETO DASHBOARD</h1><p>MHU PROJECT - PT BSS • HISTORICAL COMPONENT A2B</p></div>
+  <div class="right"><span id="monthLabel">NOVEMBER</span><br><span style="font-weight:normal" id="status">Memuat data...</span></div>
+</div>
+
+<div class="filter-bar">
+  <div><label>MONTH</label><select id="fMonth" onchange="render()"><option>All Month</option></select></div>
+  <div><label>C/N</label><select id="fCN" onchange="render()"><option>All C/N</option></select></div>
+  <div><label>COMPONENT</label><select id="fComp" onchange="render()"><option>All Component</option></select></div>
+  <button class="btn btn-yellow" onclick="window.print()">Print PDF</button>
+  <button class="btn btn-dark" onclick="location.reload()">Refresh Data</button>
+</div>
+
+<div class="kpi">
+  <div class="card"><small>TOTAL DATA</small><h2 id="kTotal">0</h2><span class="green">Baris</span></div>
+  <div class="card"><small>JENIS COMPONENT</small><h2 id="kJenis">0</h2><span class="yellow">Jenis</span></div>
+  <div class="card"><small>TOP COMPONENT</small><h2 id="kTop" style="font-size:14px;margin-top:14px">-</h2><span class="red">Pareto 80%</span></div>
+  <div class="card"><small>RATA-RATA LIFETIME</small><h2 id="kAvg">0%</h2><span>%</span></div>
+</div>
+
+<div class="box"><h3>PARETO - FREQUENCY BY COMPONENT</h3><p>Component yang paling sering muncul • Garis = Kumulatif %</p><div id="chartFreq"></div></div>
+<div class="box"><h3>PARETO - TOTAL LIFETIME % BY COMPONENT</h3><p>Component dengan total lifetime % terbesar</p><div id="chartLife"></div></div>
+
+<script>
+const csvUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSzPobcXwlsYr_GvPOd4MlOC_Lqk7hxRvV8I3oNKd0WG4d33RaqtbfM_f2rz8brIveW9m7LJv3cFoBn/pub?gid=1098088870&single=true&output=csv";
+let RAW = [];
+
+function parseCSV(text){
+  const lines = text.split(/\r?\n/).filter(l=>l.trim()!=="");
+  return lines.map(line=>{
+    const out=[]; let cur="", inQ=false;
+    for(let c of line){ if(c=='"') inQ=!inQ; else if(c==',' && !inQ){ out.push(cur); cur=""; } else cur+=c; }
+    out.push(cur); return out.map(s=>s.trim());
+  });
+}
+
+async function loadData(){
+  try{
+    const res = await fetch(csvUrl);
+    const text = await res.text();
+    const rows = parseCSV(text);
+    // Cari header yang ada kata COMPONENT
+    let hIdx = rows.findIndex(r=>r.join(" ").toUpperCase().includes("COMPONENT"));
+    if(hIdx<0) hIdx=0;
+    const header = rows[hIdx].map(h=>h.toUpperCase());
+    const iCN = header.findIndex(h=>h.includes("C/N"));
+    const iComp = header.findIndex(h=>h.includes("COMPONENT"));
+    const iLife = header.findIndex(h=>h.includes("LIFETIME"));
+    const iMonth = header.findIndex(h=>h.includes("MONTH"));
+    RAW = rows.slice(hIdx+1).map(r=>{
+      let life = parseFloat((r[iLife]||"0").replace("%","").replace(",","."))||0;
+      return {cn:(r[iCN]||"").trim(), comp:(r[iComp]||"").trim(), life:life, month:(r[iMonth]||"").trim().toUpperCase()};
+    }).filter(d=>d.comp!=="" && d.comp.toUpperCase()!=="COMPONENT");
+    // Isi filter
+    const months=[...new Set(RAW.map(d=>d.month).filter(Boolean))];
+    const cns=[...new Set(RAW.map(d=>d.cn).filter(Boolean))];
+    const comps=[...new Set(RAW.map(d=>d.comp))];
+    document.getElementById('fMonth').innerHTML = '<option>All Month</option>' + months.map(m=>`<option>${m}</option>`).join('');
+    document.getElementById('fCN').innerHTML = '<option>All C/N</option>' + cns.map(m=>`<option>${m}</option>`).join('');
+    document.getElementById('fComp').innerHTML = '<option>All Component</option>' + comps.map(m=>`<option>${m}</option>`).join('');
+    document.getElementById('status').innerText = 'Data terhubung: ' + RAW.length + ' baris';
+    render();
+  }catch(e){ document.getElementById('status').innerText = 'Gagal load, cek Publish masih aktif'; }
+}
+
+function render(){
+  if(!RAW.length) return;
+  let m=document.getElementById('fMonth').value;
+  let cn=document.getElementById('fCN').value;
+  let cp=document.getElementById('fComp').value;
+  let f = RAW.filter(d=>(m==="All Month"||d.month===m)&&(cn==="All C/N"||d.cn===cn)&&(cp==="All Component"||d.comp===cp));
+  let map={};
+  f.forEach(d=>{ if(!map[d.comp]) map[d.comp]={cnt:0,life:0}; map[d.comp].cnt++; map[d.comp].life+=d.life; });
+  let arr = Object.keys(map).map(k=>({name:k,cnt:map[k].cnt,life:Math.round(map[k].life)})).sort((a,b)=>b.cnt-a.cnt);
+  let total = f.length;
+  let avg = total? Math.round(f.reduce((s,x)=>s+x.life,0)/total):0;
+  document.getElementById('kTotal').innerText = total;
+  document.getElementById('kJenis').innerText = arr.length;
+  document.getElementById('kTop').innerText = arr.length?arr[0].name:"-";
+  document.getElementById('kAvg').innerText = avg+"%";
+  document.getElementById('monthLabel').innerText = m==="All Month"?"ALL MONTH":m;
+  let cum=0;
+  document.getElementById('chartFreq').innerHTML = arr.map((x,i)=>{
+    cum+=x.cnt; let pct=(cum/total*100).toFixed(1); let w=(x.cnt/arr[0].cnt*100);
+    return `<div class="bar-row"><div class="bar-label">${x.name}</div><div class="bar-track"><div class="bar-fill ${i%2==1?'teal':''}" style="width:${w}%">${x.cnt}x</div></div><div class="bar-val">${pct}%</div></div>`;
+  }).join('');
+  let arrL=[...arr].sort((a,b)=>b.life-a.life);
+  let totalL=arrL.reduce((s,x)=>s+x.life,0); let cumL=0;
+  document.getElementById('chartLife').innerHTML = arrL.map((x,i)=>{
+    cumL+=x.life; let pct=totalL?(cumL/totalL*100).toFixed(1):0; let w=arrL[0].life?(x.life/arrL[0].life*100):0;
+    return `<div class="bar-row"><div class="bar-label">${x.name}</div><div class="bar-track"><div class="bar-fill teal" style="width:${w}%">${x.life}%</div></div><div class="bar-val">${pct}%</div></div>`;
+  }).join('');
+}
+loadData();
+</script>
+</body>
+</html>
