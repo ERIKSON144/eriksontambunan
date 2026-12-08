@@ -3,132 +3,186 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PARETO DASHBOARD - MHU PROJECT</title>
+<title>PARETO + BUDGET - MHU PROJECT</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-  *{box-sizing:border-box;font-family:Arial,sans-serif}
-  body{background:#0a0a0a;color:white;margin:0;padding:10px}
-  .header{background:#FFC700;color:black;border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
-  .header h1{font-size:18px;margin:0}
-  .header p{font-size:11px;margin:2px 0 0}
-  .header .right{text-align:right;font-size:11px;font-weight:bold}
-  .filter-bar{background:#1a1a1a;border:1px solid #333;border-radius:10px;padding:12px;margin-top:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:end}
-  .filter-bar label{font-size:11px;color:#ccc;display:block;margin-bottom:4px}
-  .filter-bar select{padding:8px;border-radius:6px;border:none;min-width:130px}
-  .btn{padding:9px 14px;border:none;border-radius:6px;cursor:pointer;font-weight:bold}
-  .btn-yellow{background:#FFC700}
-  .btn-dark{background:#222;color:white;border:1px solid #444}
-  .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
-  .card{background:#1a1a1a;border-radius:10px;padding:14px;text-align:center}
-  .card small{color:#aaa;font-size:11px}
-  .card h2{margin:6px 0;font-size:28px}
-  .card .green{color:#00E5A0}.card .yellow{color:#FFC700}.card .red{color:#FF4D4D}
-  .box{background:#1a1a1a;border-radius:10px;padding:14px;margin-top:10px}
-  .box h3{margin:0 0 4px;font-size:14px}.box p{margin:0;color:#aaa;font-size:11px}
-  .bar-row{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px}
-  .bar-label{width:150px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .bar-track{flex:1;background:#2a2a2a;height:26px;border-radius:6px;overflow:hidden}
-  .bar-fill{height:100%;background:#FFC700;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-weight:bold;color:black;font-size:11px}
-  .bar-fill.teal{background:#00C2A8}
-  .bar-val{width:50px}
-  @media(max-width:600px){.kpi{grid-template-columns:repeat(2,1fr)}.bar-label{width:90px}}
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0a0a0a;color:white;margin:0;padding:10px}
+.topbar{background:#FFC700;color:black;padding:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-radius:6px}
+.topbar h1{font-size:24px;margin:0}
+.topbar p{font-size:11px;margin:0}
+.nav{position:sticky;top:0;z-index:10;display:flex;gap:6px;margin:10px 0;background:#0a0a0a;padding:6px 0}
+.nav a{background:#1a1a1a;color:white;text-decoration:none;padding:10px 16px;border-radius:6px;font-weight:bold;font-size:13px;border:1px solid #333}
+.nav a.active{background:#FFC700;color:black}
+.panel{background:#1a1a1a;border-radius:8px;padding:12px;margin-top:10px}
+.panel h3{background:#FFC700;color:black;text-align:center;padding:8px;margin:-12px -12px 12px;border-radius:8px 8px 0 0;font-size:13px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.card{background:#222;border-radius:6px;padding:12px;text-align:center}
+.card b{font-size:22px;color:#FFC700}
+.card small{color:#ccc}
+.filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+select,button{padding:8px;border-radius:6px;border:1px solid #333}
+button{cursor:pointer;font-weight:bold}
+.btn-yellow{background:#FFC700;color:black;border:none}
+.bar-row{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px}
+.bar-label{width:140px;text-align:right}
+.bar-track{flex:1}
+.weekbar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.weekbar button{background:#222;color:white;border:1px solid #333;padding:9px 14px}
+.weekbar button.active{background:#FFC700;color:black}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:8px;border-bottom:1px solid #333;text-align:left}
+th{background:#333}.num{text-align:right}
+.layout{display:grid;grid-template-columns:1fr 360px;gap:10px}
+@media(max-width:900px){.kpi{grid-template-columns:1fr 1fr}.layout{grid-template-columns:1fr}.bar-label{width:90px}}
 </style>
 </head>
 <body>
 
-<div class="header">
-  <div><h1>PARETO DASHBOARD</h1><p>MHU PROJECT - PT BSS • HISTORICAL COMPONENT A2B</p></div>
-  <div class="right"><span id="monthLabel">NOVEMBER</span><br><span style="font-weight:normal" id="status">Memuat data...</span></div>
+<div class="topbar"><div><h1>PARETO DASHBOARD</h1><p>MHU PROJECT - PT BSS • HISTORICAL COMPONENT A2B</p></div><div style="text-align:right;font-weight:bold;font-size:12px">ALL MONTH<br><small>Data terhubung 2 Sheet</small></div></div>
+
+<div class="nav">
+  <a href="#pareto" class="active">1. PARETO COMPONENT</a>
+  <a href="#budget">2. BUDGET vs ACTUAL ⬇️ SCROLL KE BAWAH</a>
 </div>
 
-<div class="filter-bar">
-  <div><label>MONTH</label><select id="fMonth" onchange="render()"><option>All Month</option></select></div>
-  <div><label>C/N</label><select id="fCN" onchange="render()"><option>All C/N</option></select></div>
-  <div><label>COMPONENT</label><select id="fComp" onchange="render()"><option>All Component</option></select></div>
-  <button class="btn btn-yellow" onclick="window.print()">Print PDF</button>
-  <button class="btn btn-dark" onclick="location.reload()">Refresh Data</button>
+<!-- ============ BAGIAN 1: PARETO ============ -->
+<div id="pareto" class="panel"><h3>PARETO - FREQUENCY BY COMPONENT</h3>
+  <div class="filter">
+    <select id="fMonth"><option value="ALL">All Month</option></select>
+    <select id="fComp"><option value="ALL">All Component</option></select>
+    <button class="btn-yellow" onclick="window.print()">Print PDF</button>
+    <button onclick="loadPareto()">Refresh Data</button>
+    <span id="pStatus" style="font-size:12px;color:#FFC700"></span>
+  </div>
+  <div class="kpi">
+    <div class="card"><small>TOTAL DATA</small><br><b id="pTotal">-</b><br><small>Baris</small></div>
+    <div class="card"><small>JENIS COMPONENT</small><br><b id="pJenis">-</b><br><small>Jenis</small></div>
+    <div class="card"><small>TOP COMPONENT</small><br><b id="pTop" style="font-size:14px">-</b><br><small>Pareto 80%</small></div>
+    <div class="card"><small>RATA-RATA LIFETIME</small><br><b id="pLife">-</b><br><small>%</small></div>
+  </div>
+  <div id="paretoBars" style="margin-top:12px"></div>
 </div>
 
-<div class="kpi">
-  <div class="card"><small>TOTAL DATA</small><h2 id="kTotal">0</h2><span class="green">Baris</span></div>
-  <div class="card"><small>JENIS COMPONENT</small><h2 id="kJenis">0</h2><span class="yellow">Jenis</span></div>
-  <div class="card"><small>TOP COMPONENT</small><h2 id="kTop" style="font-size:14px;margin-top:14px">-</h2><span class="red">Pareto 80%</span></div>
-  <div class="card"><small>RATA-RATA LIFETIME</small><h2 id="kAvg">0%</h2><span>%</span></div>
+<!-- ============ BAGIAN 2: BUDGET ============ -->
+<div id="budget" class="panel"><h3>BUDGET vs ACTUAL - REVIEW BUDGET COST VS ACTUAL (AXLE - Sheet17)</h3>
+  <div class="weekbar" id="weekBtn">
+    <button data-w="ALL" class="active">ALL - MONTHLY</button>
+    <button data-w="WEEK 1">WEEK 1</button>
+    <button data-w="WEEK 2">WEEK 2</button>
+    <button data-w="WEEK 3">WEEK 3</button>
+    <button data-w="WEEK 4">WEEK 4</button>
+    <button data-w="WEEK 5">WEEK 5</button>
+  </div>
+  <p id="bStatus" style="font-size:12px;color:#FFC700">Loading Sheet17...</p>
+  <div class="kpi">
+    <div class="card"><small>TOTAL PLAN</small><br><b id="kPlan">-</b><br><small id="kPlanLabel">PLAN MONTHLY</small></div>
+    <div class="card"><small>TOTAL ACTUAL</small><br><b id="kAct">-</b><br><small id="kActLabel">ACTUAL</small></div>
+    <div class="card"><small>ACH %</small><br><b id="kAch">-</b><br><small>ACTUAL / PLAN</small></div>
+    <div class="card"><small>SISA BUDGET</small><br><b id="kSisa">-</b><br><small>PLAN - ACTUAL</small></div>
+  </div>
+  <div class="layout" style="margin-top:10px">
+    <div><canvas id="barChart" height="280"></canvas></div>
+    <div style="overflow:auto;max-height:380px"><table><thead><tr><th>BEBAN BIAYA</th><th class="num">PLAN</th><th class="num">ACTUAL</th><th class="num">ACH</th></tr></thead><tbody id="tbody"></tbody></table></div>
+  </div>
 </div>
-
-<div class="box"><h3>PARETO - FREQUENCY BY COMPONENT</h3><p>Component yang paling sering muncul • Garis = Kumulatif %</p><div id="chartFreq"></div></div>
-<div class="box"><h3>PARETO - TOTAL LIFETIME % BY COMPONENT</h3><p>Component dengan total lifetime % terbesar</p><div id="chartLife"></div></div>
 
 <script>
-const csvUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSzPobcXwlsYr_GvPOd4MlOC_Lqk7hxRvV8I3oNKd0WG4d33RaqtbfM_f2rz8brIveW9m7LJv3cFoBn/pub?gid=1098088870&single=true&output=csv";
-let RAW = [];
+// ===== LINK 1: PARETO (Sheet16 lama) =====
+const paretoUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSzPobcXwlsYr_GvPOd4MlOC_Lqk7hxRvV8I3oNKd0WG4d33RaqtbfM_f2rz8brIveW9m7LJv3cFoBn/pub?gid=1098088870&single=true&output=csv";
+// ===== LINK 2: BUDGET (Sheet17 AXLE baru) =====
+const budgetUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSzPobcXwlsYr_GvPOd4MlOC_Lqk7hxRvV8I3oNKd0WG4d33RaqtbfM_f2rz8brIveW9m7LJv3cFoBn/pub?gid=1326236577&single=true&output=csv";
 
-function parseCSV(text){
-  const lines = text.split(/\r?\n/).filter(l=>l.trim()!=="");
-  return lines.map(line=>{
-    const out=[]; let cur="", inQ=false;
-    for(let c of line){ if(c=='"') inQ=!inQ; else if(c==',' && !inQ){ out.push(cur); cur=""; } else cur+=c; }
-    out.push(cur); return out.map(s=>s.trim());
-  });
+function parseCSV(text){ const lines=text.split(/\r?\n/); let out=[]; for(let line of lines){ let row=[]; let cur=""; let inQ=false; for(let c of line){ if(c=='"') inQ=!inQ; else if(c==','&&!inQ){row.push(cur);cur="";} else cur+=c; } row.push(cur); out.push(row.map(s=>s.trim())); } return out; }
+function toNum(s){ if(!s) return 0; let t=s.replace(/"/g,"").trim(); if(t.includes("%")) return parseFloat(t.replace("%","").replace(",","."))||0; let neg=t.includes("("); t=t.replace(/[^0-9]/g,""); let n=parseInt(t)||0; return neg?-n:n; }
+function fmt(n){ if(Math.abs(n)>=1000000000) return (n/1000000000).toFixed(2)+" M"; if(Math.abs(n)>=1000000) return (n/1000000).toFixed(1)+" Jt"; return n.toLocaleString("id-ID"); }
+
+// ===== PARETO =====
+let PRAW=[];
+async function loadPareto(){
+  const res=await fetch(paretoUrl); const text=await res.text(); const rows=parseCSV(text);
+  let hIdx=rows.findIndex(r=>r.join(" ").toUpperCase().includes("COMPONENT")); if(hIdx<0) hIdx=0;
+  const header=rows[hIdx].map(h=>h.toUpperCase());
+  const iComp=header.findIndex(h=>h.includes("COMPONENT")); const iLife=header.findIndex(h=>h.includes("LIFETIME")); const iMonth=header.findIndex(h=>h.includes("MONTH"));
+  PRAW=rows.slice(hIdx+1).map(r=>({comp:(r[iComp]||"").trim(), life:parseFloat((r[iLife]||"0").replace("%",""))||0, month:(r[iMonth]||"").trim().toUpperCase()})).filter(d=>d.comp);
+  // Isi filter
+  let months=[...new Set(PRAW.map(d=>d.month).filter(Boolean))];
+  document.getElementById('fMonth').innerHTML='<option value="ALL">All Month</option>'+months.map(m=>`<option>${m}</option>`).join('');
+  let comps=[...new Set(PRAW.map(d=>d.comp))];
+  document.getElementById('fComp').innerHTML='<option value="ALL">All Component</option>'+comps.map(c=>`<option>${c}</option>`).join('');
+  renderPareto();
 }
+function renderPareto(){
+  let fm=document.getElementById('fMonth').value, fc=document.getElementById('fComp').value;
+  let data=PRAW.filter(d=>(fm==="ALL"||d.month===fm)&&(fc==="ALL"||d.comp===fc));
+  let map={}; data.forEach(d=>{ if(!map[d.comp]) map[d.comp]={cnt:0,life:0}; map[d.comp].cnt++; map[d.comp].life+=d.life; });
+  let arr=Object.keys(map).map(k=>({name:k,cnt:map[k].cnt,life:map[k].life})).sort((a,b)=>b.cnt-a.cnt);
+  let total=data.length; let cum=0;
+  document.getElementById('pTotal').innerText=total;
+  document.getElementById('pJenis').innerText=arr.length;
+  document.getElementById('pTop').innerText=arr.length?arr[0].name:"-";
+  document.getElementById('pLife').innerText= total? (data.reduce((s,x)=>s+x.life,0)/total).toFixed(1)+"%":"0%";
+  document.getElementById('pStatus').innerText="Data: "+total+" baris";
+  const COLORS=["#FFC700","#14B8A6","#FFC700","#14B8A6","#FFC700","#14B8A6"];
+  document.getElementById('paretoBars').innerHTML=arr.map((x,i)=>{ cum+=x.cnt; let pct=total?cum/total*100:0; let w=arr[0].cnt?x.cnt/arr[0].cnt*100:0; return `<div class="bar-row"><div class="bar-label">${x.name}</div><div class="bar-track"><div style="height:18px;border-radius:3px;background:${COLORS[i%COLORS.length]};width:${w}%"></div></div><div style="width:30px">${x.cnt}x</div><div style="width:50px">${pct.toFixed(1)}%</div></div>`; }).join('');
+}
+document.getElementById('fMonth').addEventListener('change',renderPareto);
+document.getElementById('fComp').addEventListener('change',renderPareto);
 
-async function loadData(){
+// ===== BUDGET =====
+let BDATA=[]; let CUR="ALL";
+async function loadBudget(){
   try{
-    const res = await fetch(csvUrl);
-    const text = await res.text();
-    const rows = parseCSV(text);
-    // Cari header yang ada kata COMPONENT
-    let hIdx = rows.findIndex(r=>r.join(" ").toUpperCase().includes("COMPONENT"));
-    if(hIdx<0) hIdx=0;
-    const header = rows[hIdx].map(h=>h.toUpperCase());
-    const iCN = header.findIndex(h=>h.includes("C/N"));
-    const iComp = header.findIndex(h=>h.includes("COMPONENT"));
-    const iLife = header.findIndex(h=>h.includes("LIFETIME"));
-    const iMonth = header.findIndex(h=>h.includes("MONTH"));
-    RAW = rows.slice(hIdx+1).map(r=>{
-      let life = parseFloat((r[iLife]||"0").replace("%","").replace(",","."))||0;
-      return {cn:(r[iCN]||"").trim(), comp:(r[iComp]||"").trim(), life:life, month:(r[iMonth]||"").trim().toUpperCase()};
-    }).filter(d=>d.comp!=="" && d.comp.toUpperCase()!=="COMPONENT");
-    // Isi filter
-    const months=[...new Set(RAW.map(d=>d.month).filter(Boolean))];
-    const cns=[...new Set(RAW.map(d=>d.cn).filter(Boolean))];
-    const comps=[...new Set(RAW.map(d=>d.comp))];
-    document.getElementById('fMonth').innerHTML = '<option>All Month</option>' + months.map(m=>`<option>${m}</option>`).join('');
-    document.getElementById('fCN').innerHTML = '<option>All C/N</option>' + cns.map(m=>`<option>${m}</option>`).join('');
-    document.getElementById('fComp').innerHTML = '<option>All Component</option>' + comps.map(m=>`<option>${m}</option>`).join('');
-    document.getElementById('status').innerText = 'Data terhubung: ' + RAW.length + ' baris';
-    render();
-  }catch(e){ document.getElementById('status').innerText = 'Gagal load, cek Publish masih aktif'; }
+    const res=await fetch(budgetUrl); const text=await res.text(); const rows=parseCSV(text);
+    let hIdx=rows.findIndex(r=>r.join(" ").toUpperCase().includes("BEBAN BIAYA") && r.join(" ").toUpperCase().includes("PLAN"));
+    if(hIdx<0) hIdx=5;
+    let h2=rows[hIdx+1]||[];
+    let fullHeader=rows[hIdx].map((v,i)=>(v+" "+(h2[i]||"")).toUpperCase().trim());
+    function findCol(week,type){ for(let c=0;c<fullHeader.length;c++){ if(fullHeader[c].includes(week)&&fullHeader[c].includes(type)) return c; } return -1; }
+    BDATA=[];
+    for(let i=hIdx+2;i<rows.length;i++){
+      let r=rows[i]; if(!r[2]||r[2].length<3) continue; if(r[2].toUpperCase().includes("JUMLAH")) continue;
+      let d={beban:r[2],planMonthly:toNum(r[3]),actual:toNum(r[5]),w1Plan:0,w1Act:0,w2Plan:0,w2Act:0,w3Plan:0,w3Act:0,w4Plan:0,w4Act:0,w5Plan:0,w5Act:0};
+      let c1=findCol("WEEK 1","PLAN"), c1a=findCol("WEEK 1","ACTUAL");
+      if(c1>=0) d.w1Plan=toNum(r[c1]); if(c1a>=0) d.w1Act=toNum(r[c1a]);
+      let c2=findCol("WEEK 2","PLAN"), c2a=findCol("WEEK 2","ACTUAL");
+      if(c2>=0) d.w2Plan=toNum(r[c2]); if(c2a>=0) d.w2Act=toNum(r[c2a]);
+      let c3=findCol("WEEK 3","PLAN"), c3a=findCol("WEEK 3","ACTUAL");
+      if(c3>=0) d.w3Plan=toNum(r[c3]); if(c3a>=0) d.w3Act=toNum(r[c3a]);
+      let c4=findCol("WEEK 4","PLAN"), c4a=findCol("WEEK 4","ACTUAL");
+      if(c4>=0) d.w4Plan=toNum(r[c4]); if(c4a>=0) d.w4Act=toNum(r[c4a]);
+      let c5=findCol("WEEK 5","PLAN"), c5a=findCol("WEEK 5","ACTUAL");
+      if(c5>=0) d.w5Plan=toNum(r[c5]); if(c5a>=0) d.w5Act=toNum(r[c5a]);
+      if(d.planMonthly===0&&d.actual===0&&d.w1Plan===0) continue;
+      BDATA.push(d);
+    }
+    // Fallback posisi kolom tetap kalau header merged gagal
+    if(BDATA.length>0 && BDATA[0].w1Plan===0 && BDATA[0].w2Plan===0){
+      BDATA=[];
+      for(let i=hIdx+2;i<rows.length;i++){ let r=rows[i]; if(!r[2]||r[2].length<3) continue; let d={beban:r[2],planMonthly:toNum(r[3]),actual:toNum(r[5]),w1Plan:toNum(r[8]),w1Act:toNum(r[9]),w2Plan:toNum(r[11]),w2Act:toNum(r[12]),w3Plan:toNum(r[14]),w3Act:toNum(r[15]),w4Plan:toNum(r[17]),w4Act:toNum(r[18]),w5Plan:toNum(r[20]),w5Act:toNum(r[21])}; if(d.planMonthly===0&&d.actual===0&&d.w1Plan===0) continue; BDATA.push(d); }
+    }
+    document.getElementById('bStatus').innerText="Data kebaca: "+BDATA.length+" baris Beban Biaya dari Sheet17";
+    renderBudget();
+  }catch(e){ document.getElementById('bStatus').innerText="Gagal load budget: "+e.message; }
 }
+function getPair(d){ if(CUR==="ALL") return {p:d.planMonthly,a:d.actual}; if(CUR==="WEEK 1") return {p:d.w1Plan,a:d.w1Act}; if(CUR==="WEEK 2") return {p:d.w2Plan,a:d.w2Act}; if(CUR==="WEEK 3") return {p:d.w3Plan,a:d.w3Act}; if(CUR==="WEEK 4") return {p:d.w4Plan,a:d.w4Act}; if(CUR==="WEEK 5") return {p:d.w5Plan,a:d.w5Act}; return {p:d.planMonthly,a:d.actual}; }
+let myChart=null;
+function renderBudget(){
+  let totalP=0,totalA=0; let rows=BDATA.map(d=>{ let pr=getPair(d); totalP+=pr.p; totalA+=pr.a; return {beban:d.beban,p:pr.p,a:pr.a,ach:pr.p?pr.a/pr.p*100:0}; }); rows.sort((a,b)=>b.p-a.p);
+  let ach=totalP?totalA/totalP*100:0;
+  document.getElementById('kPlan').innerText="Rp "+fmt(totalP);
+  document.getElementById('kAct').innerText="Rp "+fmt(totalA);
+  document.getElementById('kAch').innerText=ach.toFixed(1)+"%";
+  document.getElementById('kSisa').innerText="Rp "+fmt(totalP-totalA);
+  document.getElementById('kPlanLabel').innerText=CUR==="ALL"?"PLAN MONTHLY":"PLAN "+CUR;
+  document.getElementById('kActLabel').innerText=CUR==="ALL"?"ACTUAL":"ACTUAL "+CUR;
+  document.getElementById('tbody').innerHTML=rows.map(r=>`<tr><td>${r.beban}</td><td class="num">${fmt(r.p)}</td><td class="num">${fmt(r.a)}</td><td class="num">${r.ach.toFixed(1)}%</td></tr>`).join('');
+  const ctx=document.getElementById('barChart').getContext('2d'); if(myChart) myChart.destroy();
+  myChart=new Chart(ctx,{type:'bar',data:{labels:rows.map(r=>r.beban),[STRIPPED]
+}
+document.getElementById('weekBtn').addEventListener('click',e=>{ if(e.target.tagName!=='BUTTON') return; document.querySelectorAll('#weekBtn button').forEach(b=>b.classList.remove('active')); e.target.classList.add('active'); CUR=e.target.dataset.w; renderBudget(); });
 
-function render(){
-  if(!RAW.length) return;
-  let m=document.getElementById('fMonth').value;
-  let cn=document.getElementById('fCN').value;
-  let cp=document.getElementById('fComp').value;
-  let f = RAW.filter(d=>(m==="All Month"||d.month===m)&&(cn==="All C/N"||d.cn===cn)&&(cp==="All Component"||d.comp===cp));
-  let map={};
-  f.forEach(d=>{ if(!map[d.comp]) map[d.comp]={cnt:0,life:0}; map[d.comp].cnt++; map[d.comp].life+=d.life; });
-  let arr = Object.keys(map).map(k=>({name:k,cnt:map[k].cnt,life:Math.round(map[k].life)})).sort((a,b)=>b.cnt-a.cnt);
-  let total = f.length;
-  let avg = total? Math.round(f.reduce((s,x)=>s+x.life,0)/total):0;
-  document.getElementById('kTotal').innerText = total;
-  document.getElementById('kJenis').innerText = arr.length;
-  document.getElementById('kTop').innerText = arr.length?arr[0].name:"-";
-  document.getElementById('kAvg').innerText = avg+"%";
-  document.getElementById('monthLabel').innerText = m==="All Month"?"ALL MONTH":m;
-  let cum=0;
-  document.getElementById('chartFreq').innerHTML = arr.map((x,i)=>{
-    cum+=x.cnt; let pct=(cum/total*100).toFixed(1); let w=(x.cnt/arr[0].cnt*100);
-    return `<div class="bar-row"><div class="bar-label">${x.name}</div><div class="bar-track"><div class="bar-fill ${i%2==1?'teal':''}" style="width:${w}%">${x.cnt}x</div></div><div class="bar-val">${pct}%</div></div>`;
-  }).join('');
-  let arrL=[...arr].sort((a,b)=>b.life-a.life);
-  let totalL=arrL.reduce((s,x)=>s+x.life,0); let cumL=0;
-  document.getElementById('chartLife').innerHTML = arrL.map((x,i)=>{
-    cumL+=x.life; let pct=totalL?(cumL/totalL*100).toFixed(1):0; let w=arrL[0].life?(x.life/arrL[0].life*100):0;
-    return `<div class="bar-row"><div class="bar-label">${x.name}</div><div class="bar-track"><div class="bar-fill teal" style="width:${w}%">${x.life}%</div></div><div class="bar-val">${pct}%</div></div>`;
-  }).join('');
-}
-loadData();
+loadPareto(); loadBudget();
 </script>
 </body>
 </html>
