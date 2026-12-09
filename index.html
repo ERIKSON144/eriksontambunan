@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CEK COST PER UNIT - PER BEBAN BIAYA</title>
+<title>CEK COST PER UNIT</title>
 <style>
   body{font-family:Arial,sans-serif;background:#0f172a;color:#e2e8f0;padding:14px;margin:0}
   h1{font-size:20px;margin:0} p{font-size:13px;color:#94a3b8}
@@ -22,29 +22,21 @@
   .mini b{display:block;font-size:16px} .mini span{font-size:11px;color:#64748b}
   table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
   th,td{border:1px solid #cbd5e1;padding:6px;text-align:center}
-  th{background:#1F4E78;color:#fff}
-  td:nth-child(2){text-align:left}
+  th{background:#1F4E78;color:#fff} td:nth-child(2){text-align:left}
   .sch{background:#dcfce7} .unsch{background:#fee2e2}
-  .auto{font-size:11px;color:#86efac}
-  .filter-cost{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-  .filter-cost button{flex:1 1 45%;background:#e0e7ff;color:#000;font-size:11px;padding:8px 4px}
-  .filter-cost button.active{background:#1F4E78;color:#fff}
 </style>
 </head>
 <body>
 <h1>CEK COST PER UNIT</h1>
 <p>Otomatis — per Week, per SCHEDULE / UNSCHEDULE, per Beban Biaya.</p>
-
 <div class="box">
-  <b>LANGKAH 1 — Paste data</b> <span class="auto">● OTOMATIS TERSIMPAN</span><br>
-  <span style="font-size:11px;color:#fbbf24">Di Sheets: blok A2 sampai AD, Copy, paste di sini.</span><br><br>
+  <b>LANGKAH 1 — Paste data</b><br>
   <textarea id="dataInput" placeholder="Paste data Sheets di sini..." oninput="simpanData()"></textarea>
   <div id="infoData" style="font-size:12px;margin-top:8px;color:#86efac"></div>
 </div>
-
 <div class="box">
-  <b>LANGKAH 2 — Ketik NO Unit</b> <span class="auto">● OTOMATIS MUNCUL</span><br><br>
-  <input id="noUnit" placeholder="CONTOH: CP038" list="listUnit" oninput="autoCari()" autocomplete="off">
+  <b>LANGKAH 2 — Ketik NO Unit</b><br><br>
+  <input id="noUnit" placeholder="CONTOH: CP038 / DT7169 / HT81136" list="listUnit" oninput="autoCari()" autocomplete="off">
   <datalist id="listUnit"></datalist>
   <div class="btns">
     <button class="b-all" onclick="tampil('ALL')">SEMUA</button>
@@ -58,185 +50,77 @@
     <button class="b-month" onclick="tampil('MONTHLY')">MONTHLY</button>
   </div>
 </div>
-
 <div id="hasil"></div>
-
 <script>
-let DATA = [];
-let timerCari = null;
-let FILTER_COST = 'ALL';
-
-// Daftar Beban Biaya dari foto-mu
-const BEBAN = {
-  "51010501":"B. Pemk Sparepart",
-  "51010502":"B. Pemk Ban & Velg",
-  "51010503":"B. Pemakaian Oli",
-  "51010504":"B. Pemk Grease",
-  "51010505":"B. Pemk Coolant",
-  "51010506":"B. Pemk Consumable",
-  "51010802":"Beban Pemeliharaan Mesin",
-  "51010803":"Beban Pemeliharaan Alat Berat",
-  "51010804":"B. Mobils Kend/Unit",
-  "51010409":"B. Lab & Analisa Sampl",
-  "51010401":"B. Alat Tulis Kantor",
-  "51010807":"B. Tools",
-  "51010806":"B. Perltn & Perlengkpn",
-  "51010404":"Beban P3K"
-};
-
-function toNum(s){
-  if(s==null) return 0;
-  let t = String(s).trim().replace(/\./g,'').replace(/,/g,'.');
-  let n = parseFloat(t);
-  return isNaN(n)?0:n;
-}
+let DATA=[]; let timerCari=null; let FILTER_COST='ALL';
+const BEBAN={"51010501":"B. Pemk Sparepart","51010502":"B. Pemk Ban & Velg","51010503":"B. Pemakaian Oli","51010504":"B. Pemk Grease","51010505":"B. Pemk Coolant","51010506":"B. Pemk Consumable","51010802":"Beban Pemeliharaan Mesin","51010803":"Beban Pemeliharaan Alat Berat","51010804":"B. Mobils Kend/Unit","51010409":"B. Lab & Analisa Sampl","51010401":"B. Alat Tulis Kantor","51010807":"B. Tools","51010806":"B. Perltn & Perlengkpn","51010404":"Beban P3K"};
+function toNum(s){ if(s==null) return 0; let t=String(s).trim().replace(/\./g,'').replace(/,/g,'.'); let n=parseFloat(t); return isNaN(n)?0:n; }
 function fmt(n){ return n.toLocaleString('id-ID'); }
 function fmt2(n){ return n.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2}); }
-
 function simpanData(){
-  let text = document.getElementById('dataInput').value.trim();
+  let text=document.getElementById('dataInput').value.trim();
   if(!text){ document.getElementById('infoData').innerHTML=''; return; }
-  DATA = [];
+  DATA=[];
   text.split(/\r?\n/).forEach(line=>{
     if(!line.trim()) return;
     if(line.toUpperCase().includes('POSTING DATE')) return;
-    let mKat = line.match(/(UNSCHEDULE|SCHEDULE)/i);
-    if(!mKat) return;
-    let kategori = mKat[1].toUpperCase();
-    let mWeek = line.match(/Week\s*(\d)/i);
-    let week = mWeek ? "Week " + mWeek[1] : "";
-    let tokens = line.split(/[\t\s]+/);
-    let lambung = "";
-    for(let t of tokens){
-      if(/^(CP|D|B|EX|DT)\d{2,5}$/i.test(t.trim())){ lambung = t.trim().toUpperCase(); break; }
-    }
+    let mKat=line.match(/(UNSCHEDULE|SCHEDULE)/i); if(!mKat) return;
+    let kategori=mKat[1].toUpperCase();
+    let mWeek=line.match(/Week\s*(\d)/i); let week=mWeek?"Week "+mWeek[1]:"";
+    let tokens=line.split(/[\t\s]+/);
+    // PERBAIKAN: Cari NO Lambung pola 2-3 huruf + 3-5 angka: CP038, DT7169, HT81136, B1092
+    let lambung="";
+    for(let t of tokens){ let tt=t.trim().toUpperCase(); if(/^[A-Z]{2,3}\d{3,5}$/.test(tt) && !tt.startsWith('RS') && !tt.startsWith('LOG')){ lambung=tt; break; } }
     if(!lambung) return;
-    let qty = 0, cost = 0;
-    let idxPC = tokens.findIndex(t => t.trim().toUpperCase()==='PC');
-    if(idxPC !== -1){ qty = toNum(tokens[idxPC-1]); cost = toNum(tokens[idxPC+1]); }
-
-    // BARU: Ambil COST CENTER / BEBAN BIAYA = kode 510xxxxx
-    let costCenter = "";
-    for(let t of tokens){
-      if(/^510\d{5}$/.test(t.trim())){ costCenter = t.trim(); break; }
-    }
-    let bebanNama = BEBAN[costCenter] || ("Beban " + costCenter);
-
-    let model = "";
-    let mModel = line.match(/\b(RS\d+[A-Z]*|DH\d+[A-Z0-9-]*)\b/);
-    if(mModel) model = mModel[1];
-    let cluster = "";
-    let mCl = line.match(/(MINING[^-]*)/i);
-    if(mCl) cluster = mCl[1].trim();
+    let qty=0,cost=0;
+    let idxPC=tokens.findIndex(t=>t.trim().toUpperCase()==='PC');
+    if(idxPC!==-1){ qty=toNum(tokens[idxPC-1]); cost=toNum(tokens[idxPC+1]); }
+    let costCenter=""; for(let t of tokens){ if(/^510\d{5}$/.test(t.trim())){ costCenter=t.trim(); break; } }
+    let bebanNama=BEBAN[costCenter]||("Beban "+costCenter);
+    let model=""; let mModel=line.match(/\b(RS\d+[A-Z]*|DH\d+[A-Z0-9-]*)\b/); if(mModel) model=mModel[1];
+    let cluster=""; let mCl=line.match(/(MINING[^-]*)/i); if(mCl) cluster=mCl[1].trim();
     DATA.push({cluster,model,lambung,kategori,week,cost,qty,costCenter,bebanNama});
   });
   if(DATA.length>0){
-    document.getElementById('infoData').innerHTML = '✅ Otomatis tersimpan: ' + DATA.length + ' baris. Tinggal ketik NO Unit di bawah.';
-    let units = [...new Set(DATA.map(d=>d.lambung))].sort();
-    document.getElementById('listUnit').innerHTML = units.map(u=>`<option value="${u}">`).join('');
+    document.getElementById('infoData').innerHTML='✅ Otomatis tersimpan: '+DATA.length+' baris. Tinggal ketik NO Unit di bawah.';
+    let units=[...new Set(DATA.map(d=>d.lambung))].sort();
+    document.getElementById('listUnit').innerHTML=units.map(u=>`<option value="${u}">`).join('');
     if(document.getElementById('noUnit').value.trim().length>=3) tampil('ALL');
-  } else {
-    document.getElementById('infoData').innerHTML = '❌ Belum kebaca, pastikan copy dari A2 sampai AD.';
-  }
+  } else document.getElementById('infoData').innerHTML='❌ Belum kebaca.';
 }
-
-function autoCari(){
-  clearTimeout(timerCari);
-  timerCari = setTimeout(()=>{
-    let unit = document.getElementById('noUnit').value.trim();
-    if(DATA.length===0) return;
-    if(unit.length < 3) return;
-    FILTER_COST = 'ALL';
-    tampil('ALL');
-  }, 400);
-}
-
-function hitung(list){
-  let cost = list.reduce((a,b)=>a+b.cost,0);
-  let qty = list.reduce((a,b)=>a+b.qty,0);
-  return {cost, qty, cpu: qty===0?0:cost/qty};
-}
-
+function autoCari(){ clearTimeout(timerCari); timerCari=setTimeout(()=>{ let u=document.getElementById('noUnit').value.trim(); if(DATA.length===0) return; if(u.length<2) return; FILTER_COST='ALL'; tampil('ALL'); },400); }
+function hitung(list){ let cost=list.reduce((a,b)=>a+b.cost,0); let qty=list.reduce((a,b)=>a+b.qty,0); return {cost,qty,cpu:qty===0?0:cost/qty}; }
 function tampil(mode){
-  let unit = document.getElementById('noUnit').value.trim().toUpperCase();
-  if(DATA.length===0) return;
-  if(!unit) return;
-  let listAll = DATA.filter(d => d.lambung.toUpperCase() === unit);
+  let unit=document.getElementById('noUnit').value.trim().toUpperCase();
+  if(DATA.length===0) return; if(!unit) return;
+  let listAll=DATA.filter(d=>d.lambung.toUpperCase()===unit);
   if(listAll.length===0){
-    document.getElementById('hasil').innerHTML = `<div class="card"><b>Unit ${unit} tidak ketemu.</b><br><small>Unit yang ada: ${[...new Set(DATA.map(d=>d.lambung))].slice(0,20).join(', ')}</small></div>`;
-    return;
+    let saran=[...new Set(DATA.filter(d=>d.lambung.toUpperCase().startsWith(unit)).map(d=>d.lambung))].sort();
+    if(saran.length>0){
+      document.getElementById('hasil').innerHTML=`<div class="card"><b>Ketik lebih lengkap lae.</b><br>Unit yang depannya <b>${unit}</b>, tap salah satu:<br><br>${saran.map(u=>`<button style="background:#e0e7ff;margin:2px;padding:10px;border-radius:8px;border:0;font-weight:700" onclick="document.getElementById('noUnit').value='${u}';tampil('ALL')">${u}</button>`).join(' ')}</div>`;
+      return;
+    }
+    document.getElementById('hasil').innerHTML=`<div class="card"><b>Unit ${unit} tidak ketemu.</b><br><small>Unit yang ada: ${[...new Set(DATA.map(d=>d.lambung))].slice(0,30).join(', ')}</small></div>`; return;
   }
-  // Kalau ada filter Beban Biaya yang dipilih, saring dulu
-  let list = FILTER_COST==='ALL' ? listAll : listAll.filter(d=>d.costCenter===FILTER_COST);
-
-  let info = listAll[0];
-  let judul = "", filtered = [];
+  let list=FILTER_COST==='ALL'?listAll:listAll.filter(d=>d.costCenter===FILTER_COST);
+  let info=listAll[0]; let judul="",filtered=[];
   if(mode==='ALL'){ judul='SEMUA (SCHEDULE + UNSCHEDULE)'; filtered=list; }
   if(mode==='SCHEDULE'){ judul='SCHEDULE SAJA'; filtered=list.filter(d=>d.kategori==='SCHEDULE'); }
   if(mode==='UNSCHEDULE'){ judul='UNSCHEDULE SAJA'; filtered=list.filter(d=>d.kategori==='UNSCHEDULE'); }
-  if(mode.startsWith('W')){ let w='Week '+mode.slice(1); judul=w.toUpperCase()+' (SCHEDULE + UNSCHEDULE)'; filtered=list.filter(d=>d.week===w); }
+  if(mode.startsWith('W')){ let w='Week '+mode.slice(1); judul=w.toUpperCase(); filtered=list.filter(d=>d.week===w); }
   if(mode==='MONTHLY'){ judul='MONTHLY (SEBULAN)'; filtered=list; }
-
-  let t = hitung(filtered);
-  let tSch = hitung(list.filter(d=>d.kategori==='SCHEDULE'));
-  let tUnsch = hitung(list.filter(d=>d.kategori==='UNSCHEDULE'));
-
-  let h = `<div class="card">
-    <small>${info.cluster} • ${info.model}</small>
-    <h2>${unit} — ${judul}</h2>
-    ${FILTER_COST!=='ALL' ? `<div style="background:#e0e7ff;padding:6px 10px;border-radius:8px;font-size:12px;margin-top:6px"><b>Filter Beban:</b> ${FILTER_COST} - ${BEBAN[FILTER_COST]||''} <span onclick="FILTER_COST='ALL';tampil('${mode}')" style="color:blue;cursor:pointer">✕ Hapus filter</span></div>` : ''}
-    <div class="big">Rp ${fmt(t.cost)}</div>
-    <small>Cost per Unit = Total Cost / Total Qty</small>
-    <div class="row">
-      <div class="mini"><b>Rp ${fmt2(t.cpu)}</b><span>COST / UNIT</span></div>
-      <div class="mini"><b>${fmt(t.qty)}</b><span>TOTAL QTY</span></div>
-      <div class="mini"><b>${filtered.length}</b><span>JUMLAH BARIS</span></div>
-    </div></div>`;
-
-  // 1. SCHEDULE vs UNSCHEDULE
-  h += `<div class="card"><b>Perbandingan unit ini:</b>
-    <table><tr><th>KETEGORI</th><th>TOTAL COST</th><th>TOTAL QTY</th><th>COST / UNIT</th></tr>
-    <tr class="sch"><td><b>SCHEDULE</b></td><td>${fmt(tSch.cost)}</td><td>${fmt(tSch.qty)}</td><td><b>Rp ${fmt2(tSch.cpu)}</b></td></tr>
-    <tr class="unsch"><td><b>UNSCHEDULE</b></td><td>${fmt(tUnsch.cost)}</td><td>${fmt(tUnsch.qty)}</td><td><b>Rp ${fmt2(tUnsch.cpu)}</b></td></tr>
-    </table>`;
-
-  // 2. Per Week
-  h += `<b style="display:block;margin-top:12px">Per Week unit ini:</b>
-    <table><tr><th>WEEK</th><th>SCHEDULE Cost/Unit</th><th>UNSCHEDULE Cost/Unit</th><th>TOTAL Cost/Unit</th></tr>`;
-  for(let w=1;w<=5;w++){
-    let wk='Week '+w;
-    let s=hitung(list.filter(d=>d.week===wk && d.kategori==='SCHEDULE'));
-    let u=hitung(list.filter(d=>d.week===wk && d.kategori==='UNSCHEDULE'));
-    let all=hitung(list.filter(d=>d.week===wk));
-    h+=`<tr><td><b>${wk}</b></td><td>Rp ${fmt2(s.cpu)} (${fmt(s.cost)})</td><td>Rp ${fmt2(u.cpu)} (${fmt(u.cost)})</td><td><b>Rp ${fmt2(all.cpu)}</b></td></tr>`;
-  }
+  let t=hitung(filtered); let tSch=hitung(list.filter(d=>d.kategori==='SCHEDULE')); let tUnsch=hitung(list.filter(d=>d.kategori==='UNSCHEDULE'));
+  let h=`<div class="card"><small>${info.cluster} • ${info.model}</small><h2>${unit} — ${judul}</h2>${FILTER_COST!=='ALL'?`<div style="background:#e0e7ff;padding:6px 10px;border-radius:8px;font-size:12px;margin-top:6px"><b>Filter:</b> ${FILTER_COST} - ${BEBAN[FILTER_COST]||''} <span onclick="FILTER_COST='ALL';tampil('${mode}')" style="color:blue;cursor:pointer">✕ Hapus filter</span></div>`:''}<div class="big">Rp ${fmt(t.cost)}</div><small>Cost per Unit = Total Cost / Total Qty</small><div class="row"><div class="mini"><b>Rp ${fmt2(t.cpu)}</b><span>COST / UNIT</span></div><div class="mini"><b>${fmt(t.qty)}</b><span>TOTAL QTY</span></div><div class="mini"><b>${filtered.length}</b><span>JUMLAH BARIS</span></div></div></div>`;
+  h+=`<div class="card"><b>Perbandingan:</b><table><tr><th>KETEGORI</th><th>TOTAL COST</th><th>TOTAL QTY</th><th>COST / UNIT</th></tr><tr class="sch"><td><b>SCHEDULE</b></td><td>${fmt(tSch.cost)}</td><td>${fmt(tSch.qty)}</td><td><b>Rp ${fmt2(tSch.cpu)}</b></td></tr><tr class="unsch"><td><b>UNSCHEDULE</b></td><td>${fmt(tUnsch.cost)}</td><td>${fmt(tUnsch.qty)}</td><td><b>Rp ${fmt2(tUnsch.cpu)}</b></td></tr></table><b style="display:block;margin-top:12px">Per Week:</b><table><tr><th>WEEK</th><th>SCHEDULE</th><th>UNSCHEDULE</th><th>TOTAL</th></tr>`;
+  for(let w=1;w<=5;w++){ let wk='Week '+w; let s=hitung(list.filter(d=>d.week===wk&&d.kategori==='SCHEDULE')); let u=hitung(list.filter(d=>d.week===wk&&d.kategori==='UNSCHEDULE')); let all=hitung(list.filter(d=>d.week===wk)); h+=`<tr><td><b>${wk}</b></td><td>Rp ${fmt2(s.cpu)} (${fmt(s.cost)})</td><td>Rp ${fmt2(u.cpu)} (${fmt(u.cost)})</td><td><b>Rp ${fmt2(all.cpu)}</b></td></tr>`; }
   h+=`</table></div>`;
-
-  // 3. BARU: Per Beban Biaya / COST CENTER - tap untuk filter
-  let perBeban = {};
-  listAll.forEach(d=>{
-    let k = d.costCenter || 'LAINNYA';
-    if(!perBeban[k]) perBeban[k] = {costCenter:k, nama:d.bebanNama, list:[]};
-    perBeban[k].list.push(d);
-  });
-  let keys = Object.keys(perBeban).sort((a,b)=> hitung(perBeban[b].list).cost - hitung(perBeban[a].list).cost);
-  h += `<div class="card"><b>Per Bagian Cost / Beban Biaya — tap untuk filter:</b>
-    <div class="filter-cost">
-      <button class="${FILTER_COST==='ALL'?'active':''}" onclick="FILTER_COST='ALL';tampil('ALL')">SEMUA BEBAN</button>
-      ${keys.map(k=>`<button class="${FILTER_COST===k?'active':''}" onclick="FILTER_COST='${k}';tampil('ALL')">${k}<br>${perBeban[k].nama}</button>`).join('')}
-    </div>
-    <table><tr><th>COST CENTER</th><th>BEBAN BIAYA</th><th>TOTAL COST</th><th>TOTAL QTY</th><th>COST / UNIT</th><th>%</th></tr>`;
-  let totalCostAll = hitung(listAll).cost || 1;
-  keys.forEach(k=>{
-    let b = perBeban[k];
-    let tt = hitung(b.list);
-    let pct = (tt.cost/totalCostAll*100).toFixed(1);
-    h += `<tr><td><b>${b.costCenter}</b></td><td>${b.nama}</td><td>${fmt(tt.cost)}</td><td>${fmt(tt.qty)}</td><td><b>Rp ${fmt2(tt.cpu)}</b></td><td>${pct}%</td></tr>`;
-  });
-  h += `<tr><td colspan="2"><b>TOTAL</b></td><td><b>${fmt(totalCostAll)}</b></td><td><b>${fmt(hitung(listAll).qty)}</b></td><td><b>Rp ${fmt2(hitung(listAll).cpu)}</b></td><td><b>100%</b></td></tr>`;
-  h += `</table><small style="color:#64748b">Contoh: kalau B. Pemk Sparepart paling besar %, berarti unit itu banyak makan sparepart bulan ini.</small></div>`;
-
-  document.getElementById('hasil').innerHTML = h;
+  let perBeban={}; listAll.forEach(d=>{ let k=d.costCenter||'LAINNYA'; if(!perBeban[k]) perBeban[k]={costCenter:k,nama:d.bebanNama,list:[]}; perBeban[k].list.push(d); });
+  let keys=Object.keys(perBeban).sort((a,b)=>hitung(perBeban[b].list).cost-hitung(perBeban[a].list).cost);
+  let totalCostAll=hitung(listAll).cost||1;
+  h+=`<div class="card"><b>Per Bagian Cost / Beban Biaya — tap untuk filter:</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><button style="flex:1 1 45%;background:${FILTER_COST==='ALL'?'#1F4E78;color:#fff':'#e0e7ff'};font-size:11px" onclick="FILTER_COST='ALL';tampil('ALL')">SEMUA BEBAN</button>${keys.map(k=>`<button style="flex:1 1 45%;background:${FILTER_COST===k?'#1F4E78;color:#fff':'#e0e7ff'};font-size:11px" onclick="FILTER_COST='${k}';tampil('ALL')">${k}<br>${perBeban[k].nama}</button>`).join('')}</div><table><tr><th>COST CENTER</th><th>BEBAN BIAYA</th><th>TOTAL COST</th><th>TOTAL QTY</th><th>COST / UNIT</th><th>%</th></tr>`;
+  keys.forEach(k=>{ let b=perBeban[k]; let tt=hitung(b.list); let pct=(tt.cost/totalCostAll*100).toFixed(1); h+=`<tr><td><b>${b.costCenter}</b></td><td>${b.nama}</td><td>${fmt(tt.cost)}</td><td>${fmt(tt.qty)}</td><td><b>Rp ${fmt2(tt.cpu)}</b></td><td>${pct}%</td></tr>`; });
+  h+=`</table></div>`;
+  document.getElementById('hasil').innerHTML=h;
 }
 </script>
 </body>
