@@ -3,100 +3,167 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>REKAP CPU - Cost per Unit</title>
+<title>CEK COST PER UNIT</title>
 <style>
   body{font-family:Arial,sans-serif;background:#0f172a;color:#e2e8f0;padding:14px;margin:0}
   h1{font-size:20px;margin:0} p{font-size:13px;color:#94a3b8}
-  .box{background:#1e293b;padding:12px;border-radius:10px;margin:12px 0}
-  textarea{width:100%;height:150px;background:#0f172a;color:#fff;padding:10px;border-radius:8px;box-sizing:border-box}
-  button{background:#22c55e;color:#000;font-weight:700;border:0;padding:11px 16px;border-radius:8px;cursor:pointer;width:100%;margin-top:8px}
-  button.contoh{background:#facc15}
-  .wrap{overflow-x:auto}
-  table{width:100%;border-collapse:collapse;font-size:12px;background:#fff;color:#000}
-  th,td{border:1px solid #cbd5e1;padding:6px;text-align:center;white-space:nowrap}
+  .box{background:#1e293b;padding:14px;border-radius:12px;margin:12px 0}
+  textarea{width:100%;height:110px;background:#0f172a;color:#fff;padding:10px;border-radius:8px;box-sizing:border-box}
+  input{width:100%;padding:14px;font-size:18px;font-weight:700;text-align:center;border-radius:10px;border:0;box-sizing:border-box;text-transform:uppercase}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  button{flex:1 1 30%;padding:12px 6px;border:0;border-radius:10px;font-weight:700;cursor:pointer;font-size:13px}
+  .b-all{background:#fff;color:#000} .b-sch{background:#22c55e;color:#000} .b-unsch{background:#f87171;color:#000}
+  .b-week{background:#facc15;color:#000} .b-month{background:#38bdf8;color:#000}
+  .b-simpan{background:#22c55e;color:#000;width:100%;padding:12px;font-size:14px}
+  .card{background:#fff;color:#000;border-radius:12px;padding:14px;margin-top:12px}
+  .card h2{margin:0;font-size:18px} .card small{color:#64748b}
+  .big{font-size:28px;font-weight:800;margin:6px 0}
+  .row{display:flex;gap:10px;margin-top:10px}
+  .mini{flex:1;background:#f1f5f9;border-radius:10px;padding:10px;text-align:center}
+  .mini b{display:block;font-size:16px} .mini span{font-size:11px;color:#64748b}
+  table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+  th,td{border:1px solid #cbd5e1;padding:6px;text-align:center}
   th{background:#1F4E78;color:#fff}
-  td:nth-child(1),td:nth-child(2),td:nth-child(3){text-align:left}
   .sch{background:#dcfce7} .unsch{background:#fee2e2}
-  .small{font-size:11px;color:#fbbf24}
+  .note{font-size:11px;color:#fbbf24}
 </style>
 </head>
 <body>
-<h1>REKAP CPU — Cost per Unit</h1>
-<p>Per Week • SCHEDULE / UNSCHEDULE Terpisah • Monthly</p>
+<h1>CEK COST PER UNIT</h1>
+<p>Ketik NO Unit, tap tombol, langsung muncul cost-nya.</p>
 
 <div class="box">
-  <b>1. Copy data dari Sheets</b><br>
-  Blok data dari baris 2 sampai bawah, kolom A sampai AD, Copy.<br>
-  <span class="small">Yang dibaca: P = Cost, N = Qty, W = NO Lambung, X = MODEL, Y = CLUSTER, Z = KETEGORI, AC = WEEK</span><br><br>
-  <textarea id="input" placeholder="Paste data Sheets di sini..."></textarea>
-  <button onclick="hitung()">HITUNG REKAP CPU</button>
-  <button class="contoh" onclick="contoh()">LIHAT CONTOH</button>
+  <b>LANGKAH 1 — Paste data sekali saja</b><br>
+  <span class="note">Di Sheets: blok A2 sampai AD terakhir, Copy, paste di sini.</span><br><br>
+  <textarea id="dataInput" placeholder="Paste data Sheets di sini..."></textarea>
+  <button class="b-simpan" onclick="simpanData()">SIMPAN DATA</button>
+  <div id="infoData" style="font-size:12px;margin-top:8px;color:#86efac"></div>
 </div>
 
-<div class="wrap" id="hasil"></div>
+<div class="box">
+  <b>LANGKAH 2 — Cari per NO Unit</b><br><br>
+  <input id="noUnit" placeholder="CONTOH: CP038" onkeyup="if(event.key==='Enter') tampil('ALL')">
+  <div class="btns">
+    <button class="b-all" onclick="tampil('ALL')">SEMUA</button>
+    <button class="b-sch" onclick="tampil('SCHEDULE')">SCHEDULE</button>
+    <button class="b-unsch" onclick="tampil('UNSCHEDULE')">UNSCHEDULE</button>
+    <button class="b-week" onclick="tampil('W1')">WEEK 1</button>
+    <button class="b-week" onclick="tampil('W2')">WEEK 2</button>
+    <button class="b-week" onclick="tampil('W3')">WEEK 3</button>
+    <button class="b-week" onclick="tampil('W4')">WEEK 4</button>
+    <button class="b-week" onclick="tampil('W5')">WEEK 5</button>
+    <button class="b-month" onclick="tampil('MONTHLY')">MONTHLY</button>
+  </div>
+</div>
+
+<div id="hasil"></div>
 
 <script>
+let DATA = []; // semua baris yang sudah di-parse
+
+function toNum(s){
+  if(s==null) return 0;
+  let t = String(s).trim().replace(/\./g,'').replace(/,/g,'.');
+  let n = parseFloat(t);
+  return isNaN(n) ? 0 : n;
+}
 function parseWeek(v){
   if(!v) return "";
-  let m = v.trim().match(/(\d)/);
+  let m = String(v).trim().match(/(\d)/);
   return m ? "Week " + m[1] : "";
 }
 function fmt(n){ return n.toLocaleString('id-ID'); }
 function fmt2(n){ return n.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2}); }
 
-function hitung(){
-  let text = document.getElementById('input').value.trim();
+function simpanData(){
+  let text = document.getElementById('dataInput').value.trim();
   if(!text){ alert('Paste dulu datanya lae'); return; }
-  let map = {};
+  DATA = [];
   text.split(/\r?\n/).forEach(line=>{
-    let c = line.split('\t');
-    if(c.length < 29) return;
-    let qty = parseFloat((c[13]||"0").replace(/,/g,'')) || 0; // N
-    let cost = parseFloat((c[15]||"0").replace(/,/g,'')) || 0; // P
-    let lambung = (c[22]||"").trim(); // W
-    let model = (c[23]||"").trim(); // X
-    let cluster = (c[24]||"").trim(); // Y
-    let kategori = (c[25]||"").trim().toUpperCase(); // Z
-    let week = parseWeek(c[28]||""); // AC
-    if(!lambung || !kategori) return;
-    if(kategori !== 'SCHEDULE' && kategori !== 'UNSCHEDULE') return;
-    let key = cluster+"|"+lambung+"|"+model+"|"+kategori;
-    if(!map[key]) map[key] = {cluster,lambung,model,kategori,weeks:{},monthly:{cost:0,qty:0}};
-    if(!map[key].weeks[week]) map[key].weeks[week] = {cost:0,qty:0};
-    map[key].weeks[week].cost += cost;
-    map[key].weeks[week].qty += qty;
-    map[key].monthly.cost += cost;
-    map[key].monthly.qty += qty;
+    if(!line.trim()) return;
+    let c = line.includes('\t') ? line.split('\t') : line.split(/\s{2,}/);
+    if(c.length < 15) return;
+    let idxKat = c.findIndex(v => /^(SCHEDULE|UNSCHEDULE)$/i.test(String(v).trim()));
+    if(idxKat === -1) return;
+    let kategori = String(c[idxKat]).trim().toUpperCase();
+    let cluster = String(c[idxKat-1]||"").trim();
+    let model = String(c[idxKat-2]||"").trim();
+    let lambung = String(c[idxKat-3]||"").trim();
+    let week = parseWeek(c[idxKat+3]||"");
+    let cost = toNum(c[idxKat-10]);
+    let qty = toNum(c[idxKat-12]);
+    if(cost===0 && qty===0){ qty = toNum(c[9]); cost = toNum(c[11]); }
+    if(!lambung) return;
+    DATA.push({cluster,model,lambung,kategori,week,cost,qty});
   });
-
-  let keys = Object.keys(map).sort();
-  if(keys.length===0){ document.getElementById('hasil').innerHTML='<b style="color:white">Data tidak kebaca. Pastikan copy dari A sampai AD.</b>'; return; }
-
-  let h = '<table><tr><th>CLUSTER</th><th>NO LAMBUNG</th><th>MODEL</th><th>KETEGORI</th>';
-  for(let w=1;w<=5;w++) h += `<th>W${w} Cost</th><th>W${w} Qty</th><th>W${w} Cost/Unit</th>`;
-  h += '<th>MONTHLY Cost</th><th>MONTHLY Qty</th><th>MONTHLY Cost/Unit</th></tr>';
-
-  keys.forEach(k=>{
-    let d = map[k];
-    let cls = d.kategori==='SCHEDULE' ? 'sch' : 'unsch';
-    h += `<tr class="${cls}"><td>${d.cluster}</td><td><b>${d.lambung}</b></td><td>${d.model}</td><td><b>${d.kategori}</b></td>`;
-    for(let w=1;w<=5;w++){
-      let wk = d.weeks['Week '+w] || {cost:0,qty:0};
-      let cpu = wk.qty===0 ? 0 : wk.cost/wk.qty;
-      h += `<td>${fmt(wk.cost)}</td><td>${fmt(wk.qty)}</td><td><b>${fmt2(cpu)}</b></td>`;
-    }
-    let mcpu = d.monthly.qty===0 ? 0 : d.monthly.cost/d.monthly.qty;
-    h += `<td><b>${fmt(d.monthly.cost)}</b></td><td><b>${fmt(d.monthly.qty)}</b></td><td><b>${fmt2(mcpu)}</b></td></tr>`;
-  });
-  h += '</table><p style="color:#fff;font-size:11px">Rumus: Cost per Unit = Total Cost (P) / Total Qty (N), dijumlah per NO Lambung (W) + KETEGORI (Z) + WEEK (AC).</p>';
-  document.getElementById('hasil').innerHTML = h;
+  document.getElementById('infoData').innerHTML = '✅ Data tersimpan: ' + DATA.length + ' baris. Sekarang ketik NO Unit di bawah.';
+  // langsung isi contoh
+  if(DATA.length===0) document.getElementById('infoData').innerHTML = '❌ Tidak kebaca. Pastikan copy dari A2 sampai AD, bukan dari baris header.';
 }
-function contoh(){
-  document.getElementById('input').value =
-  "12/1/2026\t0:00\t1\tITEM\t51010506\tX\t1\tPS1\tPL26\t3\tPC\t25900\tX\tX\tX\tX\tX\tX\tX\tX\tX\tCP038\tRS8200H\tMINING - ROAD\tSCHEDULE\tX\tX\tWeek 1\n" +
-  "12/1/2026\t0:00\t1\tITEM\t51010506\tX\t1\tPS1\tPL26\t2\tPC\t51000\tX\tX\tX\tX\tX\tX\tX\tX\tX\tCP038\tRS8200H\tMINING - ROAD\tUNSCHEDULE\tX\tX\tWeek 1\n" +
-  "12/1/2026\t0:00\t1\tITEM\t51010506\tX\t1\tPS1\tPL26\t1\tPC\t30000\tX\tX\tX\tX\tX\tX\tX\tX\tX\tCP038\tRS8200H\tMINING - ROAD\tSCHEDULE\tX\tX\tWeek 2";
-  hitung();
+
+function hitung(list){
+  let cost = list.reduce((a,b)=>a+b.cost,0);
+  let qty = list.reduce((a,b)=>a+b.qty,0);
+  return {cost, qty, cpu: qty===0?0:cost/qty};
+}
+
+function tampil(mode){
+  let unit = document.getElementById('noUnit').value.trim().toUpperCase();
+  if(DATA.length===0){ alert('Simpan data dulu lae, paste di kotak atas lalu tap SIMPAN DATA'); return; }
+  if(!unit){ alert('Ketik dulu NO Unit-nya, contoh CP038'); return; }
+
+  let list = DATA.filter(d => d.lambung.toUpperCase() === unit);
+  if(list.length===0){
+    document.getElementById('hasil').innerHTML = `<div class="card"><b>Unit ${unit} tidak ketemu.</b><br><small>Coba cek lagi penulisannya, contoh CP038 / D2375 / B1092. Huruf besar kecil tidak masalah.</small></div>`;
+    return;
+  }
+
+  let info = list[0];
+  let judul = "";
+  let filtered = [];
+
+  if(mode==='ALL'){ judul = 'SEMUA (SCHEDULE + UNSCHEDULE)'; filtered = list; }
+  if(mode==='SCHEDULE'){ judul = 'SCHEDULE SAJA'; filtered = list.filter(d=>d.kategori==='SCHEDULE'); }
+  if(mode==='UNSCHEDULE'){ judul = 'UNSCHEDULE SAJA'; filtered = list.filter(d=>d.kategori==='UNSCHEDULE'); }
+  if(mode.startsWith('W')){ let w = 'Week ' + mode.slice(1); judul = w.toUpperCase() + ' (SCHEDULE + UNSCHEDULE)'; filtered = list.filter(d=>d.week===w); }
+  if(mode==='MONTHLY'){ judul = 'MONTHLY (SEBULAN)'; filtered = list; }
+
+  let t = hitung(filtered);
+  let tSch = hitung(list.filter(d=>d.kategori==='SCHEDULE'));
+  let tUnsch = hitung(list.filter(d=>d.kategori==='UNSCHEDULE'));
+
+  let h = `<div class="card">
+    <small>${info.cluster} • ${info.model}</small>
+    <h2>${unit} — ${judul}</h2>
+    <div class="big">Rp ${fmt(t.cost)}</div>
+    <small>Cost per Unit = Total Cost / Total Qty</small>
+    <div class="row">
+      <div class="mini"><b>Rp ${fmt2(t.cpu)}</b><span>COST / UNIT</span></div>
+      <div class="mini"><b>${fmt(t.qty)}</b><span>TOTAL QTY</span></div>
+      <div class="mini"><b>${filtered.length}</b><span>JUMLAH BARIS</span></div>
+    </div>
+  </div>`;
+
+  // Selalu tampilkan perbandingan SCHEDULE vs UNSCHEDULE di bawah, biar langsung kelihatan
+  h += `<div class="card">
+    <b>Perbandingan unit ini:</b>
+    <table><tr><th>KETEGORI</th><th>TOTAL COST</th><th>TOTAL QTY</th><th>COST / UNIT</th></tr>
+    <tr class="sch"><td><b>SCHEDULE</b></td><td>${fmt(tSch.cost)}</td><td>${fmt(tSch.qty)}</td><td><b>Rp ${fmt2(tSch.cpu)}</b></td></tr>
+    <tr class="unsch"><td><b>UNSCHEDULE</b></td><td>${fmt(tUnsch.cost)}</td><td>${fmt(tUnsch.qty)}</td><td><b>Rp ${fmt2(tUnsch.cpu)}</b></td></tr>
+    <tr><td><b>TOTAL</b></td><td><b>${fmt(tSch.cost+tUnsch.cost)}</b></td><td><b>${fmt(tSch.qty+tUnsch.qty)}</b></td><td><b>Rp ${fmt2((tSch.cost+tUnsch.cost)/((tSch.qty+tUnsch.qty)||1))}</b></td></tr>
+    </table>
+    <b style="display:block;margin-top:10px">Per Week unit ini:</b>
+    <table><tr><th>WEEK</th><th>SCHEDULE Cost/Unit</th><th>UNSCHEDULE Cost/Unit</th><th>TOTAL Cost/Unit</th></tr>`;
+
+  for(let w=1;w<=5;w++){
+    let wk = 'Week '+w;
+    let s = hitung(list.filter(d=>d.week===wk && d.kategori==='SCHEDULE'));
+    let u = hitung(list.filter(d=>d.week===wk && d.kategori==='UNSCHEDULE'));
+    let all = hitung(list.filter(d=>d.week===wk));
+    h += `<tr><td><b>${wk}</b></td><td>Rp ${fmt2(s.cpu)} (${fmt(s.cost)})</td><td>Rp ${fmt2(u.cpu)} (${fmt(u.cost)})</td><td><b>Rp ${fmt2(all.cpu)}</b></td></tr>`;
+  }
+  h += `</table></div>`;
+  document.getElementById('hasil').innerHTML = h;
 }
 </script>
 </body>
