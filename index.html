@@ -1,159 +1,112 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PARETO + BUDGET - MHU PROJECT</title>
-<style>
-*{box-sizing:border-box;font-family:Arial,sans-serif}
-body{background:#0a0a0a;color:white;margin:0;padding:10px}
-.topbar{background:#FFC700;color:black;padding:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-radius:6px}
-.topbar h1{font-size:24px;margin:0}
-.nav{display:flex;gap:6px;margin:10px 0}
-.nav a{background:#1a1a1a;color:white;text-decoration:none;padding:10px 16px;border-radius:6px;font-weight:bold;font-size:13px}
-.panel{background:#1a1a1a;border-radius:8px;padding:12px;margin-top:10px}
-.panel h3{background:#FFC700;color:black;text-align:center;padding:8px;margin:-12px -12px 12px;border-radius:8px 8px 0 0;font-size:13px}
-.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.card{background:#222;border-radius:6px;padding:12px;text-align:center}
-.card b{font-size:20px;color:#FFC700}
-.card small{color:#ccc}
-.filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-select,button{padding:8px;border-radius:6px;border:1px solid #333}
-button{cursor:pointer;font-weight:bold}
-.btn-yellow{background:#FFC700;color:black;border:none}
-.bar-row{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px}
-.bar-label{width:170px;text-align:right}
-.bar-track{flex:1}
-.weekbar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
-.weekbar button{background:#222;color:white;border:1px solid #333;padding:9px 14px}
-.weekbar button.active{background:#FFC700;color:black}
-table{width:100%;border-collapse:collapse;font-size:12px}
-th,td{padding:8px;border-bottom:1px solid #333;text-align:left}
-th{background:#333}.num{text-align:right}
-.alert{background:#7f1d1d;border:1px solid #ef4444;border-radius:6px;padding:10px;margin-top:10px;font-size:13px}
-@media(max-width:900px){.kpi{grid-template-columns:1fr 1fr}.bar-label{width:90px}}
-</style>
-</head>
-<body>
-<div class="topbar"><div><h1>PARETO DASHBOARD</h1><p>MHU PROJECT - PT BSS</p></div><div style="font-weight:bold">ALL MONTH</div></div>
-<div class="nav"><a href="#pareto">1. PARETO COMPONENT</a><a href="#budget">2. BUDGET vs ACTUAL ⬇️</a></div>
+// REKAP CPU - Cost per Unit per Week
+// Kolom DATA yang dipakai:
+// W = NO Lambung, X = MODEL, Y = CLUSTER
+// Z = KETEGORI (SCHEDULE / UNSCHEDULE)
+// AC = WEEK, P = Val. in rep. cur. (Cost), N = Total quantity (Qty)
+// Cost per Unit = Total Cost / Total Qty
 
-<div id="pareto" class="panel"><h3>PARETO - FREQUENCY BY COMPONENT</h3>
-<div class="filter"><select id="fMonth"><option value="ALL">All Month</option></select><select id="fComp"><option value="ALL">All Component</option></select><button class="btn-yellow" onclick="window.print()">Print PDF</button><button onclick="loadPareto()">Refresh Data</button><span id="pStatus" style="font-size:12px;color:#FFC700"></span></div>
-<div class="kpi"><div class="card"><small>TOTAL DATA</small><br><b id="pTotal">-</b><br><small>Baris</small></div><div class="card"><small>JENIS COMPONENT</small><br><b id="pJenis">-</b><br><small>Jenis</small></div><div class="card"><small>TOP COMPONENT</small><br><b id="pTop" style="font-size:14px">-</b></div><div class="card"><small>RATA-RATA LIFETIME</small><br><b id="pLife">-</b></div></div>
-<div id="paretoBars"></div></div>
+function buildRekapCPU() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const dataSheet = ss.getSheetByName("DATA"); // <-- ganti kalau nama sheet datamu beda
+  if (!dataSheet) {
+    SpreadsheetApp.getUi().alert('Sheet DATA tidak ketemu. Ganti nama di baris dataSheet.');
+    return;
+  }
 
-<div id="budget" class="panel"><h3>BUDGET vs ACTUAL - Sheet17 AXLE</h3>
-<div class="weekbar" id="weekBtn"><button data-w="ALL" class="active">ALL - MONTHLY</button><button data-w="WEEK 1">WEEK 1</button><button data-w="WEEK 2">WEEK 2</button><button data-w="WEEK 3">WEEK 3</button><button data-w="WEEK 4">WEEK 4</button><button data-w="WEEK 5">WEEK 5</button></div>
-<p id="bStatus" style="font-size:12px;color:#FFC700">Loading Sheet17...</p>
-<div class="kpi"><div class="card"><small>TOTAL PLAN</small><br><b id="kPlan">-</b><br><small id="kPlanLabel">PLAN MONTHLY</small></div><div class="card"><small>TOTAL ACTUAL</small><br><b id="kAct">-</b><br><small id="kActLabel">ACTUAL</small></div><div class="card"><small>ACH %</small><br><b id="kAch">-</b></div><div class="card"><small>SISA BUDGET</small><br><b id="kSisa">-</b></div></div>
-<div id="unschedBox" class="alert" style="display:none"></div>
-<div id="budgetBars" style="margin-top:12px"></div>
-<div style="overflow:auto;max-height:360px;margin-top:12px"><table><thead><tr><th>BEBAN BIAYA</th><th class="num">PLAN</th><th class="num">ACTUAL</th><th class="num">ACH</th></tr></thead><tbody id="tbody"></tbody></table></div>
-</div>
+  let rekap = ss.getSheetByName("REKAP CPU");
+  if (rekap) ss.deleteSheet(rekap);
+  rekap = ss.insertSheet("REKAP CPU");
 
-<script>
-const paretoUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSzPobcXwlsYr_GvPOd4MlOC_Lqk7hxRvV8I3oNKd0WG4d33RaqtbfM_f2rz8brIveW9m7LJv3cFoBn/pub?gid=1098088870&single=true&output=csv";
-const budgetUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSzPobcXwlsYr_GvPOd4MlOC_Lqk7hxRvV8I3oNKd0WG4d33RaqtbfM_f2rz8brIveW9m7LJv3cFoBn/pub?gid=1326236577&single=true&output=csv";
+  // Header
+  const headers = [
+    "CLUSTER", "NO LAMBUNG", "MODEL", "KETEGORI",
+    "W1 Cost", "W1 Qty", "W1 Cost/Unit",
+    "W2 Cost", "W2 Qty", "W2 Cost/Unit",
+    "W3 Cost", "W3 Qty", "W3 Cost/Unit",
+    "W4 Cost", "W4 Qty", "W4 Cost/Unit",
+    "W5 Cost", "W5 Qty", "W5 Cost/Unit",
+    "MONTHLY Cost", "MONTHLY Qty", "MONTHLY Cost/Unit"
+  ];
+  rekap.getRange(1, 1, 1, headers.length).setValues([headers]);
+  rekap.getRange(1, 1, 1, headers.length).setFontWeight("bold").setBackground("#1F4E78").setFontColor("white");
+  rekap.setFrozenRows(1);
 
-function parseCSV(text){ const lines=text.split(/\r?\n/); let out=[]; for(let line of lines){ let row=[]; let cur=""; let inQ=false; for(let c of line){ if(c=='"') inQ=!inQ; else if(c==','&&!inQ){row.push(cur);cur="";} else cur+=c; } row.push(cur); out.push(row.map(s=>s.trim())); } return out; }
-// RUMUS BERSIHIN ANGKA: Buang Rp, koma, titik, %, kurung, spasi -> jadi angka polos
-function toNum(s){ if(s==null) return 0; let t=String(s).replace(/"/g,"").trim(); if(!t) return 0; if(t.includes("%")){ return parseFloat(t.replace("%","").replace(",","."))||0; } let neg=t.includes("(")||t.trim().startsWith("-"); t=t.replace(/[^0-9]/g,""); let n=parseInt(t)||0; return neg?-n:n; }
-function fmt(n){ if(Math.abs(n)>=1000000000) return (n/1000000000).toFixed(2)+" M"; if(Math.abs(n)>=1000000) return (n/1000000).toFixed(1)+" Jt"; return n.toLocaleString("id-ID"); }
-function fmtFull(n){ return "Rp "+n.toLocaleString("id-ID"); }
-
-// ===== PARETO =====
-let PRAW=[];
-async function loadPareto(){
-  try{
-    const res=await fetch(paretoUrl); const text=await res.text(); const rows=parseCSV(text);
-    let hIdx=rows.findIndex(r=>r.join(" ").toUpperCase().includes("COMPONENT")); if(hIdx<0) hIdx=0;
-    const header=rows[hIdx].map(h=>h.toUpperCase());
-    const iComp=header.findIndex(h=>h.includes("COMPONENT")); const iLife=header.findIndex(h=>h.includes("LIFETIME")); const iMonth=header.findIndex(h=>h.includes("MONTH"));
-    PRAW=rows.slice(hIdx+1).map(r=>({comp:(r[iComp]||"").trim(), life:parseFloat((r[iLife]||"0").replace("%",""))||0, month:(r[iMonth]||"").trim().toUpperCase()})).filter(d=>d.comp);
-    let months=[...new Set(PRAW.map(d=>d.month).filter(Boolean))];
-    document.getElementById('fMonth').innerHTML='<option value="ALL">All Month</option>'+months.map(m=>'<option>'+m+'</option>').join('');
-    let comps=[...new Set(PRAW.map(d=>d.comp))];
-    document.getElementById('fComp').innerHTML='<option value="ALL">All Component</option>'+comps.map(c=>'<option>'+c+'</option>').join('');
-    renderPareto();
-  }catch(e){ document.getElementById('pStatus').innerText="Gagal Pareto: "+e.message; }
-}
-function renderPareto(){
-  let fm=document.getElementById('fMonth').value, fc=document.getElementById('fComp').value;
-  let data=PRAW.filter(d=>(fm==="ALL"||d.month===fm)&&(fc==="ALL"||d.comp===fc));
-  let map={}; data.forEach(d=>{ if(!map[d.comp]) map[d.comp]={cnt:0,life:0}; map[d.comp].cnt++; map[d.comp].life+=d.life; });
-  let arr=Object.keys(map).map(k=>({name:k,cnt:map[k].cnt,life:map[k].life})).sort((a,b)=>b.cnt-a.cnt);
-  let total=data.length; let cum=0;
-  document.getElementById('pTotal').innerText=total;
-  document.getElementById('pJenis').innerText=arr.length;
-  document.getElementById('pTop').innerText=arr.length?arr[0].name:"-";
-  document.getElementById('pLife').innerText= total? (data.reduce((s,x)=>s+x.life,0)/total).toFixed(1)+"%":"0%";
-  document.getElementById('pStatus').innerText="Data: "+total+" baris";
-  document.getElementById('paretoBars').innerHTML=arr.map((x,i)=>{ cum+=x.cnt; let pct=total?cum/total*100:0; let w=arr[0].cnt?x.cnt/arr[0].cnt*100:0; let col=i%2==0?"#FFC700":"#14B8A6"; return '<div class="bar-row"><div class="bar-label">'+x.name+'</div><div class="bar-track"><div style="height:18px;border-radius:3px;background:'+col+';width:'+w+'%"></div></div><div style="width:30px">'+x.cnt+'x</div><div style="width:50px">'+pct.toFixed(1)+'%</div></div>'; }).join('');
-}
-document.getElementById('fMonth').addEventListener('change',renderPareto);
-document.getElementById('fComp').addEventListener('change',renderPareto);
-
-// ===== BUDGET - RUMUS LENGKAP =====
-let BDATA=[]; let UNSCHED={p:0,a:0,name:"Unscheduled Cost"}; let CUR="ALL";
-let TOTAL_ROW={p:0,a:0}; // TOTAL dari baris TOTAL Sheet (35.81 M), bukan dari jumlah detail
-async function loadBudget(){
-  try{
-    const res=await fetch(budgetUrl); const text=await res.text(); const rows=parseCSV(text);
-    let hIdx=rows.findIndex(r=>r.join(" ").toUpperCase().includes("BEBAN BIAYA"));
-    if(hIdx<0) hIdx=5;
-    BDATA=[]; UNSCHED={p:0,a:0,name:"Unscheduled Cost"}; TOTAL_ROW={p:0,a:0};
-    for(let i=hIdx+1;i<rows.length;i++){
-      let r=rows[i];
-      // RUMUS 1: Baris TOTAL (Beban kosong, Plan ada) -> simpan jadi TOTAL, jangan dihitung detail
-      if((!r[2]||r[2].length<3) && toNum(r[3])>0){ TOTAL_ROW.p=toNum(r[3]); TOTAL_ROW.a=toNum(r[5]); TOTAL_ROW.w1p=toNum(r[8]); TOTAL_ROW.w1a=toNum(r[9]); TOTAL_ROW.w2p=toNum(r[11]); TOTAL_ROW.w2a=toNum(r[12]); TOTAL_ROW.w3p=toNum(r[14]); TOTAL_ROW.w3a=toNum(r[15]); TOTAL_ROW.w4p=toNum(r[17]); TOTAL_ROW.w4a=toNum(r[18]); TOTAL_ROW.w5p=toNum(r[20]); TOTAL_ROW.w5a=toNum(r[21]); continue; }
-      if(!r[2]||r[2].length<3) continue;
-      if(r[2].toUpperCase().includes("JUMLAH")) continue;
-      // Posisi tetap Sheet17: 2=BEBAN, 3=PLAN MONTHLY, 5=ACTUAL, 8=W1P, 9=W1A, 11=W2P, 12=W2A, 14=W3P, 15=W3A, 17=W4P, 18=W4A, 20=W5P, 21=W5A
-      let d={beban:r[2],planMonthly:toNum(r[3]),actual:toNum(r[5]),w1Plan:toNum(r[8]),w1Act:toNum(r[9]),w2Plan:toNum(r[11]),w2Act:toNum(r[12]),w3Plan:toNum(r[14]),w3Act:toNum(r[15]),w4Plan:toNum(r[17]),w4Act:toNum(r[18]),w5Plan:toNum(r[20]),w5Act:toNum(r[21])};
-      if(d.planMonthly===0&&d.actual===0&&d.w1Plan===0) continue;
-      // RUMUS 2: Unscheduled dipisah, jangan masuk TOTAL
-      if(d.beban.toUpperCase().includes("UNSCHED")){ UNSCHED={p:d.planMonthly,a:d.actual,name:d.beban,w1p:d.w1Plan,w1a:d.w1Act,w2p:d.w2Plan,w2a:d.w2Act,w3p:d.w3Plan,w3a:d.w3Act,w4p:d.w4Plan,w4a:d.w4Act,w5p:d.w5Plan,w5a:d.w5Act}; continue; }
-      BDATA.push(d);
+  // Ambil kombinasi unik CLUSTER + NO LAMBUNG + MODEL + KETEGORI dari DATA
+  // DATA mulai baris 2, kolom Y=25, W=23, X=24, Z=26
+  const lastRow = dataSheet.getLastRow();
+  const raw = dataSheet.getRange(2, 23, lastRow - 1, 4).getValues(); // W:Z
+  const seen = {};
+  const combos = [];
+  raw.forEach(r => {
+    const noLambung = r[0]; // W
+    const model = r[1];     // X
+    const cluster = r[2];   // Y
+    const kategori = r[3];  // Z
+    if (!noLambung || !kategori) return;
+    const key = cluster + "|" + noLambung + "|" + model + "|" + kategori;
+    if (!seen[key]) {
+      seen[key] = true;
+      combos.push([cluster, noLambung, model, kategori]);
     }
-    document.getElementById('bStatus').innerText="Data kebaca: "+BDATA.length+" baris detail + Unscheduled pisah. TOTAL dari Sheet: "+fmtFull(TOTAL_ROW.p);
-    renderBudget();
-  }catch(e){ document.getElementById('bStatus').innerText="Gagal load budget: "+e.message; }
+  });
+
+  // Tulis kombinasi + rumus SUMIFS
+  // Di REKAP: B = NO LAMBUNG (kolom 2), D = KETEGORI (kolom 4)
+  // Di DATA: P = Cost, N = Qty, W = NO Lambung, Z = KETEGORI, AC = WEEK
+  combos.forEach((c, i) => {
+    const row = i + 2;
+    rekap.getRange(row, 1, 1, 4).setValues([c]);
+
+    for (let w = 1; w <= 5; w++) {
+      const colCost = 5 + (w - 1) * 3; // 5,8,11,14,17
+      const colQty = colCost + 1;
+      const colCpu = colCost + 2;
+      const colCostLetter = columnToLetter(colCost);
+      const colQtyLetter = columnToLetter(colQty);
+
+      // Cost per Week
+      rekap.getRange(row, colCost).setFormula(
+        `=SUMIFS(DATA!$P:$P,DATA!$W:$W,$B${row},DATA!$Z:$Z,$D${row},DATA!$AC:$AC,"Week ${w}")`
+      );
+      // Qty per Week
+      rekap.getRange(row, colQty).setFormula(
+        `=SUMIFS(DATA!$N:$N,DATA!$W:$W,$B${row},DATA!$Z:$Z,$D${row},DATA!$AC:$AC,"Week ${w}")`
+      );
+      // Cost per Unit per Week
+      rekap.getRange(row, colCpu).setFormula(
+        `=IF(${colQtyLetter}${row}=0,0,${colCostLetter}${row}/${colQtyLetter}${row})`
+      );
+    }
+
+    // Monthly - tanpa filter WEEK
+    rekap.getRange(row, 20).setFormula(
+      `=SUMIFS(DATA!$P:$P,DATA!$W:$W,$B${row},DATA!$Z:$Z,$D${row})`
+    );
+    rekap.getRange(row, 21).setFormula(
+      `=SUMIFS(DATA!$N:$N,DATA!$W:$W,$B${row},DATA!$Z:$Z,$D${row})`
+    );
+    rekap.getRange(row, 22).setFormula(
+      `=IF(U${row}=0,0,T${row}/U${row})`
+    );
+  });
+
+  // Format angka
+  const n = combos.length + 1;
+  rekap.getRange(2, 5, n, 18).setNumberFormat("#,##0");
+  rekap.getRange(2, 7, n, 1).setNumberFormat("#,##0.00");
+  rekap.getRange(2, 10, n, 1).setNumberFormat("#,##0.00");
+  rekap.getRange(2, 13, n, 1).setNumberFormat("#,##0.00");
+  rekap.getRange(2, 16, n, 1).setNumberFormat("#,##0.00");
+  rekap.getRange(2, 19, n, 1).setNumberFormat("#,##0.00");
+  rekap.getRange(2, 22, n, 1).setNumberFormat("#,##0.00");
 }
-function getPair(d){ if(CUR==="ALL") return {p:d.planMonthly,a:d.actual}; if(CUR==="WEEK 1") return {p:d.w1Plan,a:d.w1Act}; if(CUR==="WEEK 2") return {p:d.w2Plan,a:d.w2Act}; if(CUR==="WEEK 3") return {p:d.w3Plan,a:d.w3Act}; if(CUR==="WEEK 4") return {p:d.w4Plan,a:d.w4Act}; if(CUR==="WEEK 5") return {p:d.w5Plan,a:d.w5Act}; return {p:d.planMonthly,a:d.actual}; }
-function getTotalPair(){
-  // RUMUS 3: Kalau lagi ALL, pakai TOTAL_ROW (35.81 M). Kalau lagi WEEK, pakai TOTAL_ROW week-nya. Kalau TOTAL_ROW kosong, baru jumlah detail.
-  if(CUR==="ALL") return {p:TOTAL_ROW.p,a:TOTAL_ROW.a};
-  if(CUR==="WEEK 1") return {p:TOTAL_ROW.w1p||0,a:TOTAL_ROW.w1a||0};
-  if(CUR==="WEEK 2") return {p:TOTAL_ROW.w2p||0,a:TOTAL_ROW.w2a||0};
-  if(CUR==="WEEK 3") return {p:TOTAL_ROW.w3p||0,a:TOTAL_ROW.w3a||0};
-  if(CUR==="WEEK 4") return {p:TOTAL_ROW.w4p||0,a:TOTAL_ROW.w4a||0};
-  if(CUR==="WEEK 5") return {p:TOTAL_ROW.w5p||0,a:TOTAL_ROW.w5a||0};
-  return {p:TOTAL_ROW.p,a:TOTAL_ROW.a};
+
+function columnToLetter(col) {
+  let letter = "";
+  while (col > 0) {
+    const mod = (col - 1) % 26;
+    letter = String.fromCharCode(65 + mod) + letter;
+    col = Math.floor((col - mod) / 26);
+  }
+  return letter;
 }
-function renderBudget(){
-  // RUMUS TOTAL: Pakai TOTAL_ROW biar persis Sheet
-  let tp=getTotalPair(); let totalP=tp.p, totalA=tp.a;
-  // Kalau TOTAL_ROW masih 0 (Sheet belum ada baris total), fallback jumlah detail
-  if(totalP===0){ BDATA.forEach(d=>{ let pr=getPair(d); totalP+=pr.p; totalA+=pr.a; }); }
-  let rows=BDATA.map(d=>{ let pr=getPair(d); return {beban:d.beban,p:pr.p,a:pr.a,ach:pr.p?pr.a/pr.p*100:0}; }); rows.sort((a,b)=>b.p-a.p);
-  let ach=totalP?totalA/totalP*100:0;
-  document.getElementById('kPlan').innerText="Rp "+fmt(totalP);
-  document.getElementById('kAct').innerText="Rp "+fmt(totalA);
-  document.getElementById('kAch').innerText=ach.toFixed(1)+"%";
-  document.getElementById('kSisa').innerText="Rp "+fmt(totalP-totalA);
-  document.getElementById('kPlanLabel').innerText=CUR==="ALL"?"PLAN MONTHLY (TOTAL SHEET)":"PLAN "+CUR;
-  document.getElementById('kActLabel').innerText=CUR==="ALL"?"ACTUAL (TOTAL SHEET)":"ACTUAL "+CUR;
-  // Tampilkan Unscheduled pisah
-  let up=CUR==="ALL"?UNSCHED.p:(UNSCHED["w"+CUR.split(" ")[1]+"p"]||UNSCHED.p);
-  let ua=CUR==="ALL"?UNSCHED.a:(UNSCHED["w"+CUR.split(" ")[1]+"a"]||UNSCHED.a);
-  if(up>0||ua>0){ let box=document.getElementById('unschedBox'); box.style.display="block"; box.innerHTML="⚠️ <b>UNSCHEDULED COST (Tidak masuk TOTAL Sheet):</b> PLAN "+fmtFull(up)+" | ACTUAL "+fmtFull(ua)+" | Kalau ditambah ke TOTAL jadi Rp "+fmt(totalP+up); }
-  document.getElementById('tbody').innerHTML=rows.map(r=>'<tr><td>'+r.beban+'</td><td class="num">'+fmt(r.p)+'</td><td class="num">'+fmt(r.a)+'</td><td class="num">'+r.ach.toFixed(1)+'%</td></tr>').join('');
-  let maxP=rows.length?rows[0].p:1;
-  document.getElementById('budgetBars').innerHTML=rows.map(r=>{ let wPlan=maxP?r.p/maxP*100:0; let wAct=maxP?r.a/maxP*100:0; return '<div class="bar-row"><div class="bar-label">'+r.beban+'</div><div class="bar-track"><div style="height:14px;background:#FFC700;width:'+wPlan+'%"></div><div style="font-size:10px">PLAN '+fmt(r.p)+'</div><div style="height:12px;background:#3B82F6;width:'+wAct+'%"></div><div style="font-size:10px">ACTUAL '+fmt(r.a)+' ('+r.ach.toFixed(1)+'%)</div></div></div>'; }).join('');
-}
-document.getElementById('weekBtn').addEventListener('click',e=>{ if(e.target.tagName!=='BUTTON') return; document.querySelectorAll('#weekBtn button').forEach(b=>b.classList.remove('active')); e.target.classList.add('active'); CUR=e.target.dataset.w; renderBudget(); });
-loadPareto(); loadBudget();
-</script>
-</body>
-</html>
