@@ -1,112 +1,109 @@
-// REKAP CPU - Cost per Unit per Week
-// Kolom DATA yang dipakai:
-// W = NO Lambung, X = MODEL, Y = CLUSTER
-// Z = KETEGORI (SCHEDULE / UNSCHEDULE)
-// AC = WEEK, P = Val. in rep. cur. (Cost), N = Total quantity (Qty)
-// Cost per Unit = Total Cost / Total Qty
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REKAP CPU - Cost per Unit per Week</title>
+<style>
+  body{font-family:Arial,sans-serif;background:#0f172a;color:#e2e8f0;padding:16px}
+  h1{font-size:20px} h2{font-size:14px;color:#94a3b8}
+  .box{background:#1e293b;padding:12px;border-radius:10px;margin-bottom:12px}
+  textarea{width:100%;height:140px;background:#0f172a;color:#fff;padding:10px;border-radius:8px}
+  button{background:#22c55e;color:#000;font-weight:700;border:0;padding:10px 16px;border-radius:8px;cursor:pointer}
+  table{width:100%;border-collapse:collapse;font-size:12px;background:#fff;color:#000;margin-top:12px}
+  th,td{border:1px solid #cbd5e1;padding:6px;text-align:center;white-space:nowrap}
+  th{background:#1F4E78;color:#fff}
+  td:first-child,td:nth-child(2),td:nth-child(3){text-align:left}
+  .sch{background:#dcfce7} .unsch{background:#fee2e2}
+  .note{font-size:12px;color:#fbbf24}
+</style>
+</head>
+<body>
+<h1>REKAP CPU — Cost per Unit</h1>
+<h2>Per Week • SCHEDULE / UNSCHEDULE Terpisah • Monthly</h2>
 
-function buildRekapCPU() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const dataSheet = ss.getSheetByName("DATA"); // <-- ganti kalau nama sheet datamu beda
-  if (!dataSheet) {
-    SpreadsheetApp.getUi().alert('Sheet DATA tidak ketemu. Ganti nama di baris dataSheet.');
-    return;
-  }
+<div class="box">
+  <b>Cara pakai:</b><br>
+    1. Di Google Sheets DATA-mu, blok semua data dari baris 2 sampai bawah (kolom A sampai AD)<br>
+    2. Copy (Ctrl+C)<br>
+    3. Paste di bawah ini, lalu tap <b>HITUNG</b><br>
+  <span class="note">Kolom yang dibaca: P=Cost, N=Qty, W=NO Lambung, X=MODEL, Y=CLUSTER, Z=KETEGORI, AC=WEEK</span><br><br>
+  <textarea id="input" placeholder="Paste data dari Sheets di sini..."></textarea><br><br>
+  <button onclick="hitung()">HITUNG REKAP CPU</button>
+  <button onclick="contoh()" style="background:#facc15">CONTOH DATA</button>
+</div>
 
-  let rekap = ss.getSheetByName("REKAP CPU");
-  if (rekap) ss.deleteSheet(rekap);
-  rekap = ss.insertSheet("REKAP CPU");
+<div id="hasil"></div>
 
-  // Header
-  const headers = [
-    "CLUSTER", "NO LAMBUNG", "MODEL", "KETEGORI",
-    "W1 Cost", "W1 Qty", "W1 Cost/Unit",
-    "W2 Cost", "W2 Qty", "W2 Cost/Unit",
-    "W3 Cost", "W3 Qty", "W3 Cost/Unit",
-    "W4 Cost", "W4 Qty", "W4 Cost/Unit",
-    "W5 Cost", "W5 Qty", "W5 Cost/Unit",
-    "MONTHLY Cost", "MONTHLY Qty", "MONTHLY Cost/Unit"
-  ];
-  rekap.getRange(1, 1, 1, headers.length).setValues([headers]);
-  rekap.getRange(1, 1, 1, headers.length).setFontWeight("bold").setBackground("#1F4E78").setFontColor("white");
-  rekap.setFrozenRows(1);
+<script>
+function parseWeek(v){
+  if(!v) return "";
+  v = v.trim();
+  // terima "Week 1", "WEEK 1", "Week1", "1"
+  let m = v.match(/(\d)/);
+  if(!m) return "";
+  return "Week " + m[1];
+}
+function fmt(n){ return n.toLocaleString('id-ID'); }
+function fmt2(n){ return n.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2}); }
 
-  // Ambil kombinasi unik CLUSTER + NO LAMBUNG + MODEL + KETEGORI dari DATA
-  // DATA mulai baris 2, kolom Y=25, W=23, X=24, Z=26
-  const lastRow = dataSheet.getLastRow();
-  const raw = dataSheet.getRange(2, 23, lastRow - 1, 4).getValues(); // W:Z
-  const seen = {};
-  const combos = [];
-  raw.forEach(r => {
-    const noLambung = r[0]; // W
-    const model = r[1];     // X
-    const cluster = r[2];   // Y
-    const kategori = r[3];  // Z
-    if (!noLambung || !kategori) return;
-    const key = cluster + "|" + noLambung + "|" + model + "|" + kategori;
-    if (!seen[key]) {
-      seen[key] = true;
-      combos.push([cluster, noLambung, model, kategori]);
-    }
+function hitung(){
+  const text = document.getElementById('input').value.trim();
+  if(!text){ alert('Paste dulu datanya lae'); return; }
+  const rows = text.split(/\r?\n/);
+  // key = CLUSTER|NO LAMBUNG|MODEL|KETEGORI
+  let map = {};
+  rows.forEach(line=>{
+    let c = line.split('\t');
+    if(c.length < 29) return; // butuh sampai kolom AC (index 28)
+    let qty = parseFloat((c[13]||"0").replace(/,/g,'')) || 0; // N = index 13
+    let cost = parseFloat((c[15]||"0").replace(/,/g,'')) || 0; // P = index 15
+    let lambung = (c[22]||"").trim(); // W
+    let model = (c[23]||"").trim();   // X
+    let cluster = (c[24]||"").trim(); // Y
+    let kategori = (c[25]||"").trim().toUpperCase(); // Z
+    let week = parseWeek(c[28]||""); // AC
+    if(!lambung || !kategori) return;
+    if(kategori !== 'SCHEDULE' && kategori !== 'UNSCHEDULE') return;
+    let key = cluster+"|"+lambung+"|"+model+"|"+kategori;
+    if(!map[key]) map[key] = {cluster,lambung,model,kategori, weeks:{}, monthly:{cost:0,qty:0}};
+    if(!map[key].weeks[week]) map[key].weeks[week] = {cost:0,qty:0};
+    map[key].weeks[week].cost += cost;
+    map[key].weeks[week].qty += qty;
+    map[key].monthly.cost += cost;
+    map[key].monthly.qty += qty;
   });
 
-  // Tulis kombinasi + rumus SUMIFS
-  // Di REKAP: B = NO LAMBUNG (kolom 2), D = KETEGORI (kolom 4)
-  // Di DATA: P = Cost, N = Qty, W = NO Lambung, Z = KETEGORI, AC = WEEK
-  combos.forEach((c, i) => {
-    const row = i + 2;
-    rekap.getRange(row, 1, 1, 4).setValues([c]);
+  let keys = Object.keys(map).sort();
+  if(keys.length===0){ document.getElementById('hasil').innerHTML='<b>Data tidak kebaca. Pastikan copy dari kolom A sampai AD.</b>'; return; }
 
-    for (let w = 1; w <= 5; w++) {
-      const colCost = 5 + (w - 1) * 3; // 5,8,11,14,17
-      const colQty = colCost + 1;
-      const colCpu = colCost + 2;
-      const colCostLetter = columnToLetter(colCost);
-      const colQtyLetter = columnToLetter(colQty);
+  let html = '<table><tr><th>CLUSTER</th><th>NO LAMBUNG</th><th>MODEL</th><th>KETEGORI</th>';
+  for(let w=1; w<=5; w++){ html += `<th>W${w} Cost</th><th>W${w} Qty</th><th>W${w} Cost/Unit</th>`; }
+  html += '<th>MONTHLY Cost</th><th>MONTHLY Qty</th><th>MONTHLY Cost/Unit</th></tr>';
 
-      // Cost per Week
-      rekap.getRange(row, colCost).setFormula(
-        `=SUMIFS(DATA!$P:$P,DATA!$W:$W,$B${row},DATA!$Z:$Z,$D${row},DATA!$AC:$AC,"Week ${w}")`
-      );
-      // Qty per Week
-      rekap.getRange(row, colQty).setFormula(
-        `=SUMIFS(DATA!$N:$N,DATA!$W:$W,$B${row},DATA!$Z:$Z,$D${row},DATA!$AC:$AC,"Week ${w}")`
-      );
-      // Cost per Unit per Week
-      rekap.getRange(row, colCpu).setFormula(
-        `=IF(${colQtyLetter}${row}=0,0,${colCostLetter}${row}/${colQtyLetter}${row})`
-      );
+  keys.forEach(k=>{
+    let d = map[k];
+    let cls = d.kategori==='SCHEDULE' ? 'sch' : 'unsch';
+    html += `<tr class="${cls}"><td>${d.cluster}</td><td><b>${d.lambung}</b></td><td>${d.model}</td><td><b>${d.kategori}</b></td>`;
+    for(let w=1; w<=5; w++){
+      let wk = d.weeks['Week '+w] || {cost:0,qty:0};
+      let cpu = wk.qty===0 ? 0 : wk.cost/wk.qty;
+      html += `<td>${fmt(wk.cost)}</td><td>${fmt(wk.qty)}</td><td><b>${fmt2(cpu)}</b></td>`;
     }
-
-    // Monthly - tanpa filter WEEK
-    rekap.getRange(row, 20).setFormula(
-      `=SUMIFS(DATA!$P:$P,DATA!$W:$W,$B${row},DATA!$Z:$Z,$D${row})`
-    );
-    rekap.getRange(row, 21).setFormula(
-      `=SUMIFS(DATA!$N:$N,DATA!$W:$W,$B${row},DATA!$Z:$Z,$D${row})`
-    );
-    rekap.getRange(row, 22).setFormula(
-      `=IF(U${row}=0,0,T${row}/U${row})`
-    );
+    let mcpu = d.monthly.qty===0 ? 0 : d.monthly.cost/d.monthly.qty;
+    html += `<td><b>${fmt(d.monthly.cost)}</b></td><td><b>${fmt(d.monthly.qty)}</b></td><td><b>${fmt2(mcpu)}</b></td></tr>`;
   });
-
-  // Format angka
-  const n = combos.length + 1;
-  rekap.getRange(2, 5, n, 18).setNumberFormat("#,##0");
-  rekap.getRange(2, 7, n, 1).setNumberFormat("#,##0.00");
-  rekap.getRange(2, 10, n, 1).setNumberFormat("#,##0.00");
-  rekap.getRange(2, 13, n, 1).setNumberFormat("#,##0.00");
-  rekap.getRange(2, 16, n, 1).setNumberFormat("#,##0.00");
-  rekap.getRange(2, 19, n, 1).setNumberFormat("#,##0.00");
-  rekap.getRange(2, 22, n, 1).setNumberFormat("#,##0.00");
+  html += '</table>';
+  html += '<p style="font-size:12px">Rumus: Cost per Unit = Total Cost (kolom P) / Total Qty (kolom N), dijumlah per NO Lambung (W) + KETEGORI (Z) + WEEK (AC).</p>';
+  document.getElementById('hasil').innerHTML = html;
 }
-
-function columnToLetter(col) {
-  let letter = "";
-  while (col > 0) {
-    const mod = (col - 1) % 26;
-    letter = String.fromCharCode(65 + mod) + letter;
-    col = Math.floor((col - mod) / 26);
-  }
-  return letter;
+function contoh(){
+  document.getElementById('input').value =
+  "12/1/2026\t0:27:48\t5000000230\tKITS BOTOL SAN\t51010506\tB. Pemk Consum\t110101248\tPS1\tPL26\t3\tPC\t25900\tX\tX\tX\tX\tX\tX\tX\tX\tX\tCP038\tRS8200H\tMINING - ROAD\tSCHEDULE\tX\tX\tWeek 1\n" +
+  "12/1/2026\t0:27:48\t5000000230\tKITS BOTOL SAN\t51010506\tB. Pemk Consum\t110101248\tPS1\tPL26\t2\tPC\t51000\tX\tX\tX\tX\tX\tX\tX\tX\tX\tCP038\tRS8200H\tMINING - ROAD\tUNSCHEDULE\tX\tX\tWeek 1\n" +
+  "12/1/2026\t0:27:48\t5000000230\tKITS BOTOL SAN\t51010506\tB. Pemk Consum\t110101248\tPS1\tPL26\t1\tPC\t30000\tX\tX\tX\tX\tX\tX\tX\tX\tX\tCP038\tRS8200H\tMINING - ROAD\tSCHEDULE\tX\tX\tWeek 2";
+  hitung();
 }
+</script>
+</body>
+</html>
