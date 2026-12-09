@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CEK COST - PLAN ALL-CLUSTER SAJA</title>
+<title>CEK COST - PLAN AMBIL BARIS PERTAMA</title>
 <style>
   body{font-family:Arial,sans-serif;background:#0f172a;color:#e2e8f0;padding:14px;margin:0}
   h1{font-size:20px;margin:0} p{font-size:13px;color:#94a3b8}
@@ -34,7 +34,7 @@
 </head>
 <body>
 <h1>CEK COST PER UNIT + PLAN</h1>
-<p>PLAN cuma dari ALL-CLUSTER. 51050010 dll dibuang.</p>
+<p>PLAN ambil baris pertama (ALL-CLUSTER). Cluster lain di bawah dibuang.</p>
 <div class="box">
   <b>🔴 LIVE — 1 Link untuk ACTUAL + PLAN</b><br>
   <span style="font-size:11px;color:#86efac" id="liveStatus">⏳ Menghubungkan...</span><br><br>
@@ -66,7 +66,6 @@
 <script>
 let DATA=[]; let timerCari=null; let FILTER_COST='ALL';
 let PLAN={}; let PLAN_W={};
-try{ let s=JSON.parse(localStorage.getItem('PLAN_BEBAN')||'{}'); PLAN=s.PLAN||s; PLAN_W=s.PLAN_W||{}; }catch(e){}
 const BEBAN={"51010501":"B. Pemk Sparepart","51010502":"B. Pemk Ban & Velg","51010503":"B. Pemakaian Oli","51010504":"B. Pemk Grease","51010505":"B. Pemk Coolant","51010506":"B. Pemk Consumable","51010802":"Beban Pemeliharaan Mesin","51010803":"Beban Pemeliharaan Alat Berat","51010804":"B. Mobils Kend/Unit","51010409":"B. Lab & Analisa Sampl","51010401":"B. Alat Tulis Kantor","51010807":"B. Tools","51010806":"B. Perltn & Perlengkpn","51010404":"Beban P3K"};
 const URUTAN_BEBAN=["51010501","51010502","51010503","51010504","51010505","51010506","51010802","51010803","51010804","51010409","51010401","51010807","51010806","51010404"];
 const ALLOWED = new Set(URUTAN_BEBAN);
@@ -98,27 +97,29 @@ async function loadSemua(){
     if(!foundData){ try{ let txt=await (await fetch(base+'pub?gid=0&single=true&output=csv&cache='+Date.now())).text(); if(!txt.trim().startsWith('<')&&txt.toUpperCase().includes('SCHEDULE')){ foundData=txt; document.getElementById('infoData').innerHTML='✅ ACTUAL ketemu: gid=0 (fallback)'; } }catch(e){} }
     if(!foundData) throw new Error('Tab ACTUAL tidak ketemu.');
     if(!foundPlan) document.getElementById('infoPlan').innerHTML='⚠️ Tab PLAN tidak ketemu.';
-    // PENTING: Hapus PLAN lama yang tersimpan, biar tidak ke-baca yang 5,3 M itu lagi
-    localStorage.removeItem('PLAN_BEBAN'); PLAN={}; PLAN_W={};
+    // HAPUS PLAN LAMA (yang 5,3 M itu) BIAR TIDAK KEPAKAI LAGI
+    try{ localStorage.removeItem('PLAN_BEBAN'); }catch(e){}
+    PLAN={}; PLAN_W={};
     simpanDataDariCSV(foundData); if(foundPlan) simpanPlanDariCSV(foundPlan);
     document.getElementById('liveStatus').innerHTML='🟢 LIVE — ACTUAL + PLAN.';
   }catch(e){ document.getElementById('liveStatus').innerHTML='❌ Gagal: '+e.message; }
 }
-// ===== PLAN: HANYA ALL-CLUSTER =====
-// A=CLUSTER, B=COST CENTER, C=BEBAN, D=RATIO, E=MONTHLY, F=W1, G=W2, H=W3, I=W4, J=W5
+// ===== PLAN: A=CLUSTER, B=COST CENTER, C=BEBAN, D=RATIO, E=MONTHLY, F=W1, G=W2, H=W3, I=W4, J=W5 =====
+// AMBIL BARIS PERTAMA PER COST CENTER (ALL-CLUSTER paling atas). CLUSTER LAIN DI BAWAH DI-SKIP.
 function simpanPlanDariCSV(text){
   let rows=parseCSV(text); let baru={}; let baruW={}; let count=0;
   rows.forEach(c=>{
     if(!c||c.length<5) return;
     let clusterPlan=String(c[0]||'').trim().toUpperCase();
-    if(clusterPlan!=='ALL-CLUSTER' && clusterPlan!=='ALL' && !clusterPlan.includes('ALL')) return;
+    if(clusterPlan!=='' && !clusterPlan.includes('ALL')) return;
     let kode=String(c[1]||'').trim(); let m=kode.match(/510\d{5}/); if(!m) return; kode=m[0];
     if(!ALLOWED.has(kode)) return;
+    if(baru[kode]) return;
     let monthly=toNum(c[4]); let w1=toNum(c[5]); let w2=toNum(c[6]); let w3=toNum(c[7]); let w4=toNum(c[8]); let w5=toNum(c[9]);
     if(monthly===0) monthly=w1+w2+w3+w4+w5;
     if(monthly>0){ baru[kode]=monthly; baruW[kode]={1:w1,2:w2,3:w3,4:w4,5:w5}; count++; }
   });
-  if(count>0){ PLAN=baru; PLAN_W=baruW; try{ localStorage.setItem('PLAN_BEBAN', JSON.stringify({PLAN,PLAN_W})); }catch(e){} document.getElementById('infoPlan').innerHTML+=' | PLAN ALL-CLUSTER terisi: '+count+' beban. Sparepart: Rp '+fmt(PLAN['51010501']||0); if(DATA.length) tampilTotalBeban(); }
+  if(count>0){ PLAN=baru; PLAN_W=baruW; try{ localStorage.setItem('PLAN_BEBAN', JSON.stringify({PLAN,PLAN_W})); }catch(e){} document.getElementById('infoPlan').innerHTML+=' | PLAN (baris pertama) terisi: '+count+' beban. Sparepart: Rp '+fmt(PLAN['51010501']||0)+' | W1: Rp '+fmt((PLAN_W['51010501']||{})[1]||0); if(DATA.length) tampilTotalBeban(); }
 }
 function simpanDataDariCSV(text){
   let rows=parseCSV(text); DATA=[];
@@ -134,10 +135,10 @@ function tampilTotalBeban(){
   let h=`<div class="card"><h2>TOTAL PER BEBAN BIAYA + PLAN — SEMUA UNIT</h2><small>${DATA.length} baris (14 beban saja) • ${[...new Set(DATA.map(d=>d.lambung))].length} unit</small><div class="row"><div class="mini"><b style="color:#854d0e" id="totalPlanAtas">Rp ${fmt(totalPlan)}</b><span>TOTAL PLAN MONTHLY (ALL-CLUSTER)</span></div><div class="mini"><b>Rp ${fmt(totalAll.cost)}</b><span>TOTAL AKTUAL (14 beban)</span></div><div class="mini"><b class="${selisihTotal>0?'over':'under'}" id="selisihAtas">${selisihTotal>0?'+':''}Rp ${fmt(selisihTotal)}</b><span>SELISIH</span></div><div class="mini"><b id="pctAtas">${pctTotal}%</b><span>% TERHADAP PLAN</span></div></div></div>`;
   h+=`<div class="card"><b>Tabel Totalan — PLAN MONTHLY di samping TOTAL COST:</b><table><tr><th>COST CENTER</th><th>BEBAN BIAYA</th><th>TOTAL COST</th><th class="plan">PLAN MONTHLY</th><th>SELISIH</th><th>% PLAN</th><th>TOTAL QTY</th><th>COST / UNIT</th><th>%</th><th>SCHEDULE</th><th>UNSCHEDULE</th></tr>`;
   keys.forEach(k=>{ let b=perBeban[k]; let tt=hitung(b.list); let plan=PLAN[k]||0; let sel=tt.cost-plan; let pct=plan>0?(tt.cost/plan*100).toFixed(1):'0'; let share=(tt.cost/(totalAll.cost||1)*100).toFixed(1); let s=hitung(b.list.filter(d=>d.kategori==='SCHEDULE')); let u=hitung(b.list.filter(d=>d.kategori==='UNSCHEDULE')); h+=`<tr data-cost="${tt.cost}"><td><b>${b.costCenter}</b></td><td>${b.nama}</td><td><b>${fmt(tt.cost)}</b></td><td class="plan"><input class="plan" data-kode="${k}" value="${plan?fmt(plan):''}" placeholder="Dari Sheets" inputmode="numeric" onclick="event.stopPropagation()" oninput="this.value=this.value.replace(/[^0-9]/g,'');updatePlan('${k}',this)"></td><td class="sel-cell ${sel>0?'over':(sel<0?'under':'')}">${sel>0?'+':''}${fmt(sel)}</td><td class="pct-cell"><b>${plan?pct+'%':'-'}</b></td><td>${fmt(tt.qty)}</td><td><b>Rp ${fmt2(tt.cpu)}</b></td><td>${share}%</td><td>${fmt(s.cost)}</td><td>${fmt(u.cost)}</td></tr>`; });
-  h+=`<tr><td colspan="2"><b>TOTAL</b></td><td><b>${fmt(totalAll.cost)}</b></td><td class="plan"><b id="totalPlanBawah">${fmt(totalPlan)}</b></td><td><b class="${selisihTotal>0?'over':'under'}">${selisihTotal>0?'+':''}${fmt(selisihTotal)}</b></td><td><b>${pctTotal}%</b></td><td><b>${fmt(totalAll.qty)}</b></td><td><b>Rp ${fmt2(totalAll.cpu)}</b></td><td><b>100%</b></td><td><b>${fmt(hitung(DATA.filter(d=>d.kategori==='SCHEDULE')).cost)}</b></td><td><b>${fmt(hitung(DATA.filter(d=>d.kategori==='UNSCHEDULE')).cost)}</b></td></tr></table><small>Hanya 14 beban PLAN, hanya ALL-CLUSTER.</small></div>`;
+  h+=`<tr><td colspan="2"><b>TOTAL</b></td><td><b>${fmt(totalAll.cost)}</b></td><td class="plan"><b id="totalPlanBawah">${fmt(totalPlan)}</b></td><td><b class="${selisihTotal>0?'over':'under'}">${selisihTotal>0?'+':''}${fmt(selisihTotal)}</b></td><td><b>${pctTotal}%</b></td><td><b>${fmt(totalAll.qty)}</b></td><td><b>Rp ${fmt2(totalAll.cpu)}</b></td><td><b>100%</b></td><td><b>${fmt(hitung(DATA.filter(d=>d.kategori==='SCHEDULE')).cost)}</b></td><td><b>${fmt(hitung(DATA.filter(d=>d.kategori==='UNSCHEDULE')).cost)}</b></td></tr></table><small>Hanya 14 beban PLAN, hanya ALL-CLUSTER baris pertama.</small></div>`;
   h+=`<div class="card"><b>Per Week — Aktual vs PLAN WEEKLY (ALL-CLUSTER):</b><table><tr><th>COST CENTER</th><th>BEBAN BIAYA</th><th>W1</th><th>W2</th><th>W3</th><th>W4</th><th>W5</th><th>TOTAL COST</th><th class="plan">PLAN MONTHLY</th><th>SELISIH</th><th>% PLAN</th></tr>`;
   keys.forEach(k=>{ let b=perBeban[k]; let tt=hitung(b.list); let plan=PLAN[k]||0; let sel=tt.cost-plan; let pct=plan>0?(tt.cost/plan*100).toFixed(1):'0'; h+=`<tr><td><b>${b.costCenter}</b></td><td>${b.nama}</td>`; for(let w=1;w<=5;w++){ let wk='Week '+w; let aktual=hitung(b.list.filter(d=>d.week===wk)).cost; let pW=(PLAN_W[k]||{})[w]||0; let selW=aktual-pW; h+=`<td><b>${fmt(aktual)}</b><span class="plan-kecil">Plan: ${pW?fmt(pW):'-'}</span><span class="plan-kecil ${selW>0?'over':(selW<0?'under':'')}">${pW?(selW>0?'+':'')+fmt(selW):''}</span></td>`; } h+=`<td><b>${fmt(tt.cost)}</b></td><td class="plan">${plan?fmt(plan):'-'}</td><td class="${sel>0?'over':(sel<0?'under':'')}">${sel>0?'+':''}${fmt(sel)}</td><td><b>${plan?pct+'%':'-'}</b></td></tr>`; });
-  h+=`</table></div>`; document.getElementById('hasil').innerHTML=h;
+  h+=`</table><small>Di tiap Week: angka besar = Aktual, angka kuning kecil = Plan Week itu.</small></div>`; document.getElementById('hasil').innerHTML=h;
 }
 function tampilDetailBeban(kode){ let list=DATA.filter(d=>d.costCenter===kode); let tt=hitung(list); let plan=PLAN[kode]||0; let sel=tt.cost-plan; let perUnit={}; list.forEach(d=>{ if(!perUnit[d.lambung]) perUnit[d.lambung]=[]; perUnit[d.lambung].push(d); }); let units=Object.keys(perUnit).sort((a,b)=>hitung(perUnit[b]).cost-hitung(perUnit[a]).cost); let h=`<div class="card"><button style="background:#e0e7ff" onclick="tampilTotalBeban()">← Kembali</button><h2 style="margin-top:10px">${kode} — ${BEBAN[kode]||''}</h2><div class="row"><div class="mini"><b>Rp ${fmt(tt.cost)}</b><span>TOTAL COST</span></div><div class="mini"><b style="color:#854d0e">Rp ${fmt(plan)}</b><span>PLAN MONTHLY</span></div><div class="mini"><b class="${sel>0?'over':'under'}">${sel>0?'+':''}Rp ${fmt(sel)}</b><span>SELISIH</span></div></div><table><tr><th>NO LAMBUNG</th><th>TOTAL COST</th><th>TOTAL QTY</th><th>COST / UNIT</th><th>SCHEDULE</th><th>UNSCHEDULE</th></tr>`; units.forEach(u=>{ let t=hitung(perUnit[u]); let s=hitung(perUnit[u].filter(d=>d.kategori==='SCHEDULE')); let un=hitung(perUnit[u].filter(d=>d.kategori==='UNSCHEDULE')); h+=`<tr class="klik" onclick="document.getElementById('noUnit').value='${u}';tampil('ALL');window.scrollTo(0,0)"><td><b>${u}</b></td><td>${fmt(t.cost)}</td><td>${fmt(t.qty)}</td><td><b>Rp ${fmt2(t.cpu)}</b></td><td>${fmt(s.cost)}</td><td>${fmt(un.cost)}</td></tr>`; }); h+=`</table></div>`; document.getElementById('hasil').innerHTML=h; }
 function tampil(mode){ let unit=document.getElementById('noUnit').value.trim().toUpperCase(); if(DATA.length===0) return; if(!unit) return; let listAll=DATA.filter(d=>d.lambung.toUpperCase()===unit); if(listAll.length===0){ document.getElementById('hasil').innerHTML=`<div class="card"><b>Unit ${unit} tidak ketemu.</b></div>`; return; } let list=FILTER_COST==='ALL'?listAll:listAll.filter(d=>d.costCenter===FILTER_COST); let info=listAll[0]; let judul="",filtered=[]; if(mode==='ALL'){ judul='SEMUA'; filtered=list; } if(mode==='SCHEDULE'){ judul='SCHEDULE SAJA'; filtered=list.filter(d=>d.kategori==='SCHEDULE'); } if(mode==='UNSCHEDULE'){ judul='UNSCHEDULE SAJA'; filtered=list.filter(d=>d.kategori==='UNSCHEDULE'); } if(mode.startsWith('W')){ let w='Week '+mode.slice(1); judul=w.toUpperCase(); filtered=list.filter(d=>d.week===w); } if(mode==='MONTHLY'){ judul='MONTHLY'; filtered=list; } let t=hitung(filtered); let tSch=hitung(list.filter(d=>d.kategori==='SCHEDULE')); let tUnsch=hitung(list.filter(d=>d.kategori==='UNSCHEDULE')); let h=`<div class="card"><small>${info.cluster} • ${info.model}</small><h2>${unit} — ${judul}</h2><div class="big">Rp ${fmt(t.cost)}</div><div class="row"><div class="mini"><b>Rp ${fmt2(t.cpu)}</b><span>COST / UNIT</span></div><div class="mini"><b>${fmt(t.qty)}</b><span>TOTAL QTY</span></div><div class="mini"><b>${filtered.length}</b><span>JUMLAH BARIS</span></div></div></div>`; h+=`<div class="card"><b>Perbandingan:</b><table><tr><th>KETEGORI</th><th>TOTAL COST</th><th>TOTAL QTY</th><th>COST / UNIT</th></tr><tr class="sch"><td><b>SCHEDULE</b></td><td>${fmt(tSch.cost)}</td><td>${fmt(tSch.qty)}</td><td><b>Rp ${fmt2(tSch.cpu)}</b></td></tr><tr class="unsch"><td><b>UNSCHEDULE</b></td><td>${fmt(tUnsch.cost)}</td><td>${fmt(tUnsch.qty)}</td><td><b>Rp ${fmt2(tUnsch.cpu)}</b></td></tr></table></div>`; let perBeban={}; listAll.forEach(d=>{ let k=d.costCenter||'LAINNYA'; if(!ALLOWED.has(k)) return; if(!perBeban[k]) perBeban[k]={costCenter:k,nama:d.bebanNama,list:[]}; perBeban[k].list.push(d); }); let keys=Object.keys(perBeban).filter(k=>ALLOWED.has(k)).sort((a,b)=>hitung(perBeban[b].list).cost-hitung(perBeban[a].list).cost); let totalCostAll=hitung(listAll).cost||1; h+=`<div class="card"><b>Per Beban Biaya unit ini:</b><table><tr><th>COST CENTER</th><th>BEBAN BIAYA</th><th>TOTAL COST</th><th class="plan">PLAN MONTHLY</th><th>SELISIH</th><th>%</th></tr>`; keys.forEach(k=>{ let b=perBeban[k]; let tt=hitung(b.list); let plan=PLAN[k]||0; let sel=tt.cost-plan; let pct=(tt.cost/totalCostAll*100).toFixed(1); h+=`<tr><td><b>${b.costCenter}</b></td><td>${b.nama}</td><td>${fmt(tt.cost)}</td><td class="plan">${plan?fmt(plan):'-'}</td><td class="${sel>0?'over':(sel<0?'under':'')}">${sel>0?'+':''}${fmt(sel)}</td><td>${pct}%</td></tr>`; }); h+=`</table></div>`; document.getElementById('hasil').innerHTML=h; }
