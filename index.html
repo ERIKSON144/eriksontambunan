@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CEK COST - VERSI FIX-12</title>
+<title>CEK COST - VERSI FIX-13</title>
 <style>
   body{font-family:Arial,sans-serif;background:#0f172a;color:#e2e8f0;padding:14px;margin:0}
   h1{font-size:20px;margin:0} p{font-size:13px;color:#94a3b8}
@@ -34,10 +34,10 @@
 </style>
 </head>
 <body>
-<h1>CEK COST — VERSI FIX-12</h1>
-<p>TOTAL COST (Tabel 1 & 2) = KOB + KSB saja, langsung dijumlah per Cost Center. MAINTP hanya untuk cek per Unit.</p>
+<h1>CEK COST — VERSI FIX-13</h1>
+<p>FIX KOB+KSB: baca pakai TSV (bukan CSV) + pakai nama header, biar angka 1,234,567 tidak kepecah & Tyre tidak hilang.</p>
 <div class="box">
-  <b>🔴 LIVE — KOB + KSB + PLAN (TOTAL) | MAINTP (per Unit)</b><br>
+  <b>🔴 LIVE — KOB + KSB (TSV) + PLAN</b><br>
   <span style="font-size:11px;color:#86efac" id="liveStatus">⏳ Menghubungkan...</span><br><br>
   <input class="link" id="pubUrl" value="https://docs.google.com/spreadsheets/d/e/2PACX-1vSzPobcXwlsYr_GvPOd4MlOC_Lqk7hxRvV8I3oNKd0WG4d33RaqtbfM_f2rz8brIveW9m7LJv3cFoBn/pubhtml">
   <button class="b-live" onclick="loadSemua()">🔄 MUAT ULANG KOB + KSB + PLAN</button>
@@ -45,7 +45,7 @@
   <div id="infoKOB" style="font-size:12px;margin-top:4px;color:#f0abfc"></div>
   <div id="infoPlan" style="font-size:12px;margin-top:4px;color:#facc15"></div>
   <div id="infoTab" style="font-size:11px;margin-top:4px;color:#94a3b8"></div>
-  <div id="debugPlan" style="font-size:11px;margin-top:4px;color:#fff;background:#000;padding:8px;border-radius:6px;white-space:pre-wrap"></div>
+  <div id="debugKOB" style="font-size:11px;margin-top:4px;color:#fff;background:#000;padding:8px;border-radius:6px;white-space:pre-wrap"></div>
 </div>
 <div class="box">
   <b>Pilih mode</b><br><br>
@@ -73,7 +73,7 @@ const BEBAN={"51010501":"B. Pemk Sparepart","51010502":"B. Pemk Ban & Velg","510
 const URUTAN_BEBAN=["51010501","51010502","51010503","51010504","51010505","51010506","51010802","51010803","51010804","51010409","51010401","51010807","51010806","51010404"];
 const ALLOWED = new Set(URUTAN_BEBAN);
 const PLAN_GID_LOCK = "1436106374";
-function toNum(s){ if(s==null) return 0; let t=String(s).trim(); if(t===""||t==="-") return 0; if(t.includes(',')&&t.includes('.')){ if(t.lastIndexOf(',')>t.lastIndexOf('.')){ t=t.replace(/\./g,'').replace(/,/g,'.'); } else { t=t.replace(/,/g,''); } } else if(t.includes(',')){ let p=t.split(','); if(p[1]&&p[1].length===3&&p.length===2){ t=t.replace(/,/g,''); } else { t=t.replace(/,/g,'.'); } } else { t=t.replace(/\./g,''); } let n=parseFloat(t); return isNaN(n)?0:n; }
+function toNum(s){ if(s==null) return 0; let t=String(s).trim(); if(t===""||t==="-") return 0; t=t.replace(/"/g,''); if(t.includes(',')&&t.includes('.')){ if(t.lastIndexOf(',')>t.lastIndexOf('.')){ t=t.replace(/\./g,'').replace(/,/g,'.'); } else { t=t.replace(/,/g,''); } } else if(t.includes(',')){ let p=t.split(','); if(p.length>2){ t=t.replace(/,/g,''); } else if(p[1]&&p[1].length===3){ t=t.replace(/,/g,''); } else { t=t.replace(/,/g,'.'); } } else { t=t.replace(/\./g,''); } let n=parseFloat(t); return isNaN(n)?0:n; }
 function fmt(n){ return n.toLocaleString('id-ID'); }
 function fmt2(n){ return n.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2}); }
 function parseWeek(v){ if(!v) return ""; let m=String(v).trim().match(/(\d)/); return m?"Week "+m[1]:""; }
@@ -84,32 +84,35 @@ function parseCSV(text){
   for(let i=0;i<text.length;i++){ let ch=text[i]; if(ch==='"'){ if(inQ&&text[i+1]==='"'){ cur+='"'; i++; } else inQ=!inQ; } else if(ch===','&&!inQ){ row.push(cur); cur=''; } else if((ch==='\n'||ch==='\r')&&!inQ){ if(ch==='\r'&&text[i+1]==='\n') i++; row.push(cur); cur=''; rows.push(row); row=[]; } else cur+=ch; }
   if(cur!==''||row.length){ row.push(cur); rows.push(row); } return rows;
 }
+function parseTSV(text){ return text.split(/\r?\n/).filter(l=>l.trim()!=='').map(l=>l.split('\t')); }
 function baseDariPubhtml(pubUrl){ let m=pubUrl.match(/(https:\/\/docs\.google\.com\/spreadsheets\/d\/e\/2PACX-[^\/]+)\//); return m?m[1]+'/':pubUrl.replace(/pubhtml.*$/,''); }
 async function loadSemua(){
   let pubUrl=document.getElementById('pubUrl').value.trim(); let base=baseDariPubhtml(pubUrl);
   document.getElementById('liveStatus').innerHTML='⏳ Mencari MAINTP + KOB + KSB + PLAN...';
-  document.getElementById('infoData').innerHTML=''; document.getElementById('infoKOB').innerHTML=''; document.getElementById('infoPlan').innerHTML=''; document.getElementById('infoTab').innerHTML='';
+  document.getElementById('infoData').innerHTML=''; document.getElementById('infoKOB').innerHTML=''; document.getElementById('infoPlan').innerHTML=''; document.getElementById('infoTab').innerHTML=''; document.getElementById('debugKOB').textContent='';
   try{
     let html=await (await fetch(pubUrl+(pubUrl.includes('?')?'&':'?')+'cache='+Date.now())).text();
     let gids=[...new Set([...html.matchAll(/gid=(\d+)/g)].map(m=>m[1]))];
     document.getElementById('infoTab').innerHTML='Tab ketemu: '+gids.join(', ');
     if(gids.length===0) throw new Error('Tidak ada gid di pubhtml. Publish harus Entire document.');
     let foundData=null; let foundPlan=null; let foundKOB=[];
-    try{ let txtPlan=await (await fetch(base+'pub?gid='+PLAN_GID_LOCK+'&single=true&output=csv&cache='+Date.now())).text(); if(!txtPlan.trim().startsWith('<') && txtPlan.toUpperCase().includes('MONTHLY')){ foundPlan=txtPlan; document.getElementById('infoPlan').innerHTML='✅ PLAN ketemu: gid='+PLAN_GID_LOCK; document.getElementById('debugPlan').textContent='DEBUG FIX-12: TOTAL COST = KOB+KSB saja | PLAN gid='+PLAN_GID_LOCK; } }catch(e){}
+    try{ let txtPlan=await (await fetch(base+'pub?gid='+PLAN_GID_LOCK+'&single=true&output=csv&cache='+Date.now())).text(); if(!txtPlan.trim().startsWith('<') && txtPlan.toUpperCase().includes('MONTHLY')){ foundPlan=txtPlan; document.getElementById('infoPlan').innerHTML='✅ PLAN ketemu: gid='+PLAN_GID_LOCK; } }catch(e){}
     for(let gid of gids){
-      try{ let txt=await (await fetch(base+'pub?gid='+gid+'&single=true&output=csv&cache='+Date.now())).text(); if(txt.trim().startsWith('<')) continue; let up=txt.toUpperCase(); if(up.includes('SCHEDULE')&&up.includes('POSTING')){ foundData=txt; document.getElementById('infoData').innerHTML='✅ MAINTP ketemu: gid='+gid+' (untuk per Unit saja)'; } else if(up.includes('BANTU')||up.includes('VAL. IN REP')||up.includes('COST ELEMENT')){ foundKOB.push({gid,txt}); } }catch(e){}
+      try{ let txt=await (await fetch(base+'pub?gid='+gid+'&single=true&output=csv&cache='+Date.now())).text(); if(txt.trim().startsWith('<')) continue; let up=txt.toUpperCase(); if(up.includes('SCHEDULE')&&up.includes('POSTING')){ foundData=txt; document.getElementById('infoData').innerHTML='✅ MAINTP ketemu: gid='+gid+' (per Unit saja)'; } else if(up.includes('BANTU')||up.includes('VAL. IN REP')||up.includes('COST ELEMENT')){ foundKOB.push(gid); } }catch(e){}
     }
-    if(foundKOB.length>0) document.getElementById('infoKOB').innerHTML='✅ KOB+KSB ketemu: '+foundKOB.length+' tab (gid: '+foundKOB.map(x=>x.gid).join(', ')+')';
+    // FIX-13: KOB+KSB ambil pakai TSV, bukan CSV
+    let kobTexts=[];
+    for(let gid of foundKOB){ try{ let t=await (await fetch(base+'pub?gid='+gid+'&single=true&output=tsv&cache='+Date.now())).text(); if(!t.trim().startsWith('<')) kobTexts.push({gid,txt:t}); }catch(e){} }
+    if(kobTexts.length>0) document.getElementById('infoKOB').innerHTML='✅ KOB+KSB ketemu (TSV): '+kobTexts.length+' tab (gid: '+kobTexts.map(x=>x.gid).join(', ')+')';
     else document.getElementById('infoKOB').innerHTML='⚠️ KOB/KSB tidak ketemu. Pastikan Publish = Entire document.';
-    if(!foundData) document.getElementById('infoData').innerHTML='⚠️ MAINTP tidak ketemu, per Unit tidak bisa. Tapi TOTAL dari KOB+KSB tetap jalan.';
+    if(!foundData) document.getElementById('infoData').innerHTML='⚠️ MAINTP tidak ketemu, per Unit tidak bisa. TOTAL dari KOB+KSB tetap jalan.';
     if(!foundPlan) document.getElementById('infoPlan').innerHTML='⚠️ Tab PLAN tidak ketemu.';
     try{ localStorage.removeItem('PLAN_BEBAN'); }catch(e){}
     PLAN={}; PLAN_W={}; DATA_KOBKSB=[]; DATA=[];
     if(foundData) simpanDataDariCSV(foundData);
-    // FIX-12: TOTAL COST langsung dari KOB+KSB, dijumlah per Cost Center di tampilTotalBeban
-    foundKOB.forEach(x=>simpanKOBKSB(x.txt, x.gid));
+    kobTexts.forEach(x=>simpanKOBKSB_TSV(x.txt, x.gid));
     if(foundPlan) simpanPlanDariCSV(foundPlan);
-    document.getElementById('liveStatus').innerHTML='🟢 LIVE — TOTAL dari KOB+KSB. VERSI FIX-12';
+    document.getElementById('liveStatus').innerHTML='🟢 LIVE — TOTAL dari KOB+KSB (TSV). VERSI FIX-13';
     tampilTotalBeban();
   }catch(e){ document.getElementById('liveStatus').innerHTML='❌ Gagal: '+e.message; }
 }
@@ -133,32 +136,41 @@ function simpanDataDariCSV(text){
   rows.forEach(c=>{ if(!c||c.length<5) return; let joined=c.join(' '); if(joined.toUpperCase().includes('POSTING DATE')) return; let idxKat=c.findIndex(v=>/^(SCHEDULE|UNSCHEDULE)$/i.test(String(v||'').trim())); if(idxKat===-1) return; let kategori=String(c[idxKat]).trim().toUpperCase(); let lambung=String(c[idxKat-3]||"").trim().toUpperCase(); let model=String(c[idxKat-2]||"").trim(); let cluster=String(c[idxKat-1]||"").trim(); let costCenter=String(c[idxKat-20]||"").trim(); let qty=toNum(c[idxKat-12]); let cost=toNum(c[idxKat-10]); let week=parseWeek(c[idxKat+3]||""); if(!lambung) return; if(cost===0&&qty===0) return; if(!/^510\d{5}$/.test(costCenter)){ let m=joined.match(/510\d{5}/); if(m) costCenter=m[0]; } if(!ALLOWED.has(costCenter)) return; let bebanNama=BEBAN[costCenter]||("Beban "+costCenter); DATA.push({cluster,model,lambung,kategori,week,cost,qty,costCenter,bebanNama,sumber:'MAINTP'}); });
   if(DATA.length>0){ document.getElementById('infoData').innerHTML+=' | MAINTP: '+DATA.length+' baris • '+[...new Set(DATA.map(d=>d.lambung))].length+' unit'; let units=[...new Set(DATA.map(d=>d.lambung))].sort(); document.getElementById('listUnit').innerHTML=units.map(u=>`<option value="${u}">`).join(''); }
 }
-function simpanKOBKSB(text, gid){
-  let rows=parseCSV(text); let cnt=0; let tot=0;
-  rows.forEach(c=>{
-    if(!c||c.length<10) return;
-    let joined=c.join(' ');
-    if(joined.toUpperCase().includes('POSTING DATE')) return;
-    let costCenter=''; let idxCC=-1;
-    for(let i=0;i<c.length;i++){ let m=String(c[i]||'').match(/510\d{5}/); if(m){ costCenter=m[0]; idxCC=i; break; } }
-    if(!costCenter||!ALLOWED.has(costCenter)) return;
-    let postingDate=String(c[3]||'');
-    let qty=toNum(c[12]); let cost=toNum(c[15]);
-    if(cost===0){ let nums=c.slice(idxCC+1).map(toNum).filter(n=>n>0); if(nums.length) cost=Math.max(...nums); }
-    if(cost===0) return;
+function simpanKOBKSB_TSV(text, gid){
+  let rows=parseTSV(text); if(rows.length<2) return;
+  // Cari header: baris yang ada Posting Date + Cost element + Val
+  let hIdx=rows.findIndex(r=>r.join(' ').toUpperCase().includes('POSTING DATE'));
+  if(hIdx===-1) hIdx=0;
+  let header=rows[hIdx].map(h=>String(h||'').trim().toUpperCase());
+  let idxDate=header.findIndex(h=>h.includes('POSTING DATE'));
+  let idxCostEl=header.findIndex(h=>h.includes('COST ELEMENT') && !h.includes('CENTER') && !h.includes('DESC') && !h.includes('NAME'));
+  if(idxCostEl===-1) idxCostEl=header.findIndex(h=>h==='COST ELEMENT');
+  let idxCostCenter=header.findIndex(h=>h.includes('COST CENTER'));
+  let idxQty=header.findIndex(h=>h.includes('TOTAL QUANTITY'));
+  let idxVal=header.findIndex(h=>h.includes('VAL. IN REP')||h.includes('VAL IN REP')||h.includes('VALUE'));
+  if(idxVal===-1) idxVal=header.length-2;
+  document.getElementById('debugKOB').textContent+='gid '+gid+' | header: '+header.join(' | ')+'\nidxDate='+idxDate+' idxCostEl='+idxCostEl+' idxCostCenter='+idxCostCenter+' idxQty='+idxQty+' idxVal='+idxVal+'\n';
+  let cnt=0; let tot=0; let perCC={};
+  for(let i=hIdx+1;i<rows.length;i++){
+    let c=rows[i]; if(!c||c.length<5) continue;
+    // Cost Center diutamakan, kalau kosong pakai Cost Element. Ini yang bikin Tyre tidak hilang.
+    let ccRaw=idxCostCenter>=0?String(c[idxCostCenter]||''):''; let ceRaw=idxCostEl>=0?String(c[idxCostEl]||''):''; let m1=ccRaw.match(/510\d{5}/); let m2=ceRaw.match(/510\d{5}/); let costCenter=m1?m1[0]:(m2?m2[0]:'');
+    if(!costCenter||!ALLOWED.has(costCenter)) continue;
+    let postingDate=idxDate>=0?String(c[idxDate]||''):''; let qty=idxQty>=0?toNum(c[idxQty]):0; let cost=idxVal>=0?toNum(c[idxVal]):0;
+    if(cost===0) continue;
     let week=weekDariTanggal(postingDate); if(!week) week='Week 1';
     DATA_KOBKSB.push({cluster:'',model:'',lambung:'KOB/KSB',kategori:'KOB/KSB',week,cost,qty,costCenter,bebanNama:BEBAN[costCenter]||('Beban '+costCenter),sumber:'KOB/KSB',gid});
-    cnt++; tot+=cost;
-  });
-  if(cnt>0) document.getElementById('infoKOB').innerHTML+=' | gid '+gid+': '+cnt+' baris, Rp '+fmt(tot);
+    cnt++; tot+=cost; perCC[costCenter]=(perCC[costCenter]||0)+cost;
+  }
+  document.getElementById('infoKOB').innerHTML+=' | gid '+gid+': '+cnt+' baris, Rp '+fmt(tot);
+  document.getElementById('debugKOB').textContent+='gid '+gid+' per Cost Center: '+Object.keys(perCC).map(k=>k+'='+fmt(perCC[k])).join(', ')+'\n\n';
 }
 loadSemua();
 function updatePlan(kode, el){ PLAN[kode]=toNum(el.value); try{ localStorage.setItem('PLAN_BEBAN', JSON.stringify({PLAN,PLAN_W})); }catch(e){} tampilTotalBeban(); }
 function autoCari(){ clearTimeout(timerCari); timerCari=setTimeout(()=>{ let u=document.getElementById('noUnit').value.trim(); if(DATA.length===0) return; if(u.length<2) return; FILTER_COST='ALL'; tampil('ALL'); },400); }
 function tampilTotalBeban(){
-  // FIX-12: listTotal HANYA dari KOB+KSB, langsung dijumlah per Cost Center
   let listTotal = DATA_KOBKSB;
-  if(listTotal.length===0){ document.getElementById('hasil').innerHTML=`<div class="card"><b>KOB+KSB belum ketemu / masih 0.</b><br><small>Pastikan Publish to web = Entire document, bukan Current sheet. Lalu tap MUAT ULANG lagi.</small></div>`; return; }
+  if(listTotal.length===0){ document.getElementById('hasil').innerHTML=`<div class="card"><b>KOB+KSB belum ketemu / masih 0.</b><br><small>Pastikan Publish to web = Entire document, bukan Current sheet. Lalu tap MUAT ULANG lagi. Lihat kotak hitam DEBUG di atas untuk header-nya.</small></div>`; return; }
   document.getElementById('noUnit').value='';
   let totalAll=hitung(listTotal);
   let totalPlan=0; Object.keys(PLAN).forEach(k=>{ if(ALLOWED.has(k)) totalPlan+=(PLAN[k]||0); });
@@ -166,24 +178,20 @@ function tampilTotalBeban(){
   Object.keys(PLAN).forEach(k=>{ if(!ALLOWED.has(k)) return; if(!perBeban[k]) perBeban[k]={costCenter:k,nama:BEBAN[k]||('Beban '+k),list:[]}; });
   let keys=Object.keys(perBeban).filter(k=>ALLOWED.has(k)).sort((a,b)=>{ let ia=URUTAN_BEBAN.indexOf(a); let ib=URUTAN_BEBAN.indexOf(b); if(ia===-1) ia=99; if(ib===-1) ib=99; if(ia!==ib) return ia-ib; return hitung(perBeban[b].list).cost-hitung(perBeban[a].list).cost; });
   let selisihTotal=totalAll.cost-totalPlan; let pctTotal=totalPlan>0?(totalAll.cost/totalPlan*100).toFixed(1):'0';
-  // Hitung per gid untuk info: KOB vs KSB
-  let gidsKOB=[...new Set(listTotal.map(d=>d.gid))];
-  let h=`<div class="card"><h2>TOTAL PENGELUARAN — DARI KOB + KSB SAJA (per Cost Center)</h2><small>${listTotal.length} baris KOB+KSB dari ${gidsKOB.length} tab • MAINTP ${DATA.length} baris hanya untuk cek per Unit, tidak masuk TOTAL ini</small><div class="row"><div class="mini"><b style="color:#a21caf">Rp ${fmt(totalAll.cost)}</b><span>TOTAL AKTUAL (KOB + KSB)</span></div><div class="mini"><b style="color:#854d0e">Rp ${fmt(totalPlan)}</b><span>TOTAL PLAN MONTHLY</span></div><div class="mini"><b class="${selisihTotal>0?'over':'under'}">${selisihTotal>0?'+':''}Rp ${fmt(selisihTotal)}</b><span>SELISIH</span></div><div class="mini"><b>${pctTotal}%</b><span>% TERHADAP PLAN</span></div></div></div>`;
-  // TABEL 1 - TOTAL COST dari KOB+KSB saja
-  h+=`<div class="card"><b>Tabel 1 — TOTAL COST dari KOB + KSB (dijumlah per Cost Center) vs PLAN MONTHLY:</b><table style="min-width:700px"><tr><th>COST CENTER</th><th>BEBAN BIAYA</th><th>TOTAL COST (KOB+KSB)</th><th class="plan">PLAN MONTHLY</th><th>SELISIH</th></tr>`;
+  let h=`<div class="card"><h2>TOTAL PENGELUARAN — DARI KOB + KSB SAJA (TSV, per Cost Center)</h2><small>${listTotal.length} baris KOB+KSB • MAINTP ${DATA.length} baris hanya untuk cek per Unit</small><div class="row"><div class="mini"><b style="color:#a21caf">Rp ${fmt(totalAll.cost)}</b><span>TOTAL AKTUAL (KOB + KSB)</span></div><div class="mini"><b style="color:#854d0e">Rp ${fmt(totalPlan)}</b><span>TOTAL PLAN MONTHLY</span></div><div class="mini"><b class="${selisihTotal>0?'over':'under'}">${selisihTotal>0?'+':''}Rp ${fmt(selisihTotal)}</b><span>SELISIH</span></div><div class="mini"><b>${pctTotal}%</b><span>% TERHADAP PLAN</span></div></div></div>`;
+  h+=`<div class="card"><b>Tabel 1 — TOTAL COST dari KOB + KSB (TSV) vs PLAN MONTHLY:</b><table style="min-width:700px"><tr><th>COST CENTER</th><th>BEBAN BIAYA</th><th>TOTAL COST (KOB+KSB)</th><th class="plan">PLAN MONTHLY</th><th>SELISIH</th></tr>`;
   keys.forEach(k=>{ let b=perBeban[k]; let tt=hitung(b.list); let plan=PLAN[k]||0; let sel=tt.cost-plan; h+=`<tr><td><b>${b.costCenter}</b></td><td>${b.nama}</td><td><b>${fmt(tt.cost)}</b></td><td class="plan"><input class="plan" value="${plan?fmt(plan):''}" placeholder="Dari Sheets" inputmode="numeric" onclick="event.stopPropagation()" oninput="this.value=this.value.replace(/[^0-9]/g,'');updatePlan('${k}',this)"></td><td class="${sel>0?'over':(sel<0?'under':'')}"><b>${sel>0?'+':''}${fmt(sel)}</b></td></tr>`; });
-  h+=`<tr><td colspan="2"><b>TOTAL</b></td><td><b>${fmt(totalAll.cost)}</b></td><td class="plan"><b>${fmt(totalPlan)}</b></td><td><b class="${selisihTotal>0?'over':'under'}">${selisihTotal>0?'+':''}${fmt(selisihTotal)}</b></td></tr></table><small>TOTAL COST di sini = KOB + KSB dijumlah per Cost Center. Contoh: Sparepart = semua baris KOB 51010501 + semua baris KSB 51010501. MAINTP tidak masuk sini.</small></div>`;
-  // TABEL 2 - PER WEEK persis gambar, TOTAL dari KOB+KSB
-  h+=`<div class="card"><b>Tabel 2 — PER WEEK (TOTAL dari KOB + KSB) — persis gambar:</b><table><tr><th>COST CENTER</th><th>BEBAN BIAYA</th><th class="w1">w1</th><th class="pw1">plan week 1</th><th class="sel">selisih</th><th class="w1">w2</th><th class="pw1">plan week 2</th><th class="sel">selisih</th><th class="w1">w3</th><th class="pw1">plan week 3</th><th class="sel">selisih</th><th class="w1">w4</th><th class="pw1">plan week 4</th><th class="sel">selisih</th><th class="w1">w5</th><th class="pw1">plan week 5</th><th class="sel">selisih</th><th>TOTAL COST</th><th class="plan">PLAN MONTHLY</th><th>SELISIH</th></tr>`;
+  h+=`<tr><td colspan="2"><b>TOTAL</b></td><td><b>${fmt(totalAll.cost)}</b></td><td class="plan"><b>${fmt(totalPlan)}</b></td><td><b class="${selisihTotal>0?'over':'under'}">${selisihTotal>0?'+':''}${fmt(selisihTotal)}</b></td></tr></table></div>`;
+  h+=`<div class="card"><b>Tabel 2 — PER WEEK (KOB + KSB) — persis gambar:</b><table><tr><th>COST CENTER</th><th>BEBAN BIAYA</th><th class="w1">w1</th><th class="pw1">plan week 1</th><th class="sel">selisih</th><th class="w1">w2</th><th class="pw1">plan week 2</th><th class="sel">selisih</th><th class="w1">w3</th><th class="pw1">plan week 3</th><th class="sel">selisih</th><th class="w1">w4</th><th class="pw1">plan week 4</th><th class="sel">selisih</th><th class="w1">w5</th><th class="pw1">plan week 5</th><th class="sel">selisih</th><th>TOTAL COST</th><th class="plan">PLAN MONTHLY</th><th>SELISIH</th></tr>`;
   keys.forEach(k=>{ let b=perBeban[k]; let tt=hitung(b.list); let plan=PLAN[k]||0; let sel=tt.cost-plan; h+=`<tr><td><b>${b.costCenter}</b></td><td>${b.nama}</td>`;
     for(let w=1;w<=5;w++){ let wk='Week '+w; let aktual=hitung(b.list.filter(d=>d.week===wk)).cost; let pW=(PLAN_W[k]||{})[w]||0; let selW=aktual-pW; h+=`<td><b>${fmt(aktual)}</b></td><td class="plan">${fmt(pW)}</td><td class="${selW>0?'over':(selW<0?'under':'')}"><b>${selW>0?'+':''}${fmt(selW)}</b></td>`; }
     h+=`<td><b>${fmt(tt.cost)}</b></td><td class="plan"><b>${fmt(plan)}</b></td><td class="${sel>0?'over':(sel<0?'under':'')}"><b>${sel>0?'+':''}${fmt(sel)}</b></td></tr>`; });
   h+=`<tr><td colspan="2"><b>TOTAL</b></td>`;
   for(let w=1;w<=5;w++){ let wk='Week '+w; let aktual=hitung(listTotal.filter(d=>d.week===wk)).cost; let pWTotal=0; keys.forEach(k=>{ pWTotal+=(PLAN_W[k]||{})[w]||0; }); let selW=aktual-pWTotal; h+=`<td><b>${fmt(aktual)}</b></td><td class="plan"><b>${fmt(pWTotal)}</b></td><td class="${selW>0?'over':(selW<0?'under':'')}"><b>${selW>0?'+':''}${fmt(selW)}</b></td>`; }
   h+=`<td><b>${fmt(totalAll.cost)}</b></td><td class="plan"><b>${fmt(totalPlan)}</b></td><td><b class="${selisihTotal>0?'over':'under'}">${selisihTotal>0?'+':''}${fmt(selisihTotal)}</b></td></tr>`;
-  h+=`</table><small>w1 di sini = w1 KOB + w1 KSB (dari Posting Date). Week KOB/KSB: tanggal 1-7 = w1, 8-14 = w2, 15-21 = w3, 22-28 = w4, 29-31 = w5. FIX-12</small></div>`; document.getElementById('hasil').innerHTML=h;
+  h+=`</table><small>w1 = w1 KOB + w1 KSB (dari Posting Date). FIX-13 TSV.</small></div>`; document.getElementById('hasil').innerHTML=h;
 }
-function tampil(mode){ let unit=document.getElementById('noUnit').value.trim().toUpperCase(); if(DATA.length===0) return; if(!unit) return; let listAll=DATA.filter(d=>d.lambung.toUpperCase()===unit); if(listAll.length===0){ document.getElementById('hasil').innerHTML=`<div class="card"><b>Unit ${unit} tidak ketemu di MAINTP.</b></div>`; return; } let list=FILTER_COST==='ALL'?listAll:listAll.filter(d=>d.costCenter===FILTER_COST); let info=listAll[0]; let judul="",filtered=[]; if(mode==='ALL'){ judul='SEMUA (MAINTP SAJA)'; filtered=list; } if(mode==='SCHEDULE'){ judul='SCHEDULE SAJA'; filtered=list.filter(d=>d.kategori==='SCHEDULE'); } if(mode==='UNSCHEDULE'){ judul='UNSCHEDULE SAJA'; filtered=list.filter(d=>d.kategori==='UNSCHEDULE'); } if(mode.startsWith('W')){ let w='Week '+mode.slice(1); judul=w.toUpperCase(); filtered=list.filter(d=>d.week===w); } if(mode==='MONTHLY'){ judul='MONTHLY'; filtered=list; } let t=hitung(filtered); let tSch=hitung(list.filter(d=>d.kategori==='SCHEDULE')); let tUnsch=hitung(list.filter(d=>d.kategori==='UNSCHEDULE')); let h=`<div class="card"><small>${info.cluster} • ${info.model} • MAINTP saja, KOB/KSB tidak ada No Lambung</small><h2>${unit} — ${judul}</h2><div class="big">Rp ${fmt(t.cost)}</div><div class="row"><div class="mini"><b>Rp ${fmt2(t.cpu)}</b><span>COST / UNIT</span></div><div class="mini"><b>${fmt(t.qty)}</b><span>TOTAL QTY</span></div><div class="mini"><b>${filtered.length}</b><span>JUMLAH BARIS</span></div></div></div>`; h+=`<div class="card"><b>Perbandingan:</b><table style="min-width:500px"><tr><th>KETEGORI</th><th>TOTAL COST</th><th>TOTAL QTY</th><th>COST / UNIT</th></tr><tr class="sch"><td><b>SCHEDULE</b></td><td>${fmt(tSch.cost)}</td><td>${fmt(tSch.qty)}</td><td><b>Rp ${fmt2(tSch.cpu)}</b></td></tr><tr class="unsch"><td><b>UNSCHEDULE</b></td><td>${fmt(tUnsch.cost)}</td><td>${fmt(tUnsch.qty)}</td><td><b>Rp ${fmt2(tUnsch.cpu)}</b></td></tr></table></div>`; let perBeban={}; listAll.forEach(d=>{ let k=d.costCenter||'LAINNYA'; if(!ALLOWED.has(k)) return; if(!perBeban[k]) perBeban[k]={costCenter:k,nama:d.bebanNama,list:[]}; perBeban[k].list.push(d); }); let keys=Object.keys(perBeban).filter(k=>ALLOWED.has(k)).sort((a,b)=>hitung(perBeban[b].list).cost-hitung(perBeban[a].list).cost); let totalCostAll=hitung(listAll).cost||1; h+=`<div class="card"><b>Per Beban Biaya unit ini (MAINTP saja):</b><table style="min-width:600px"><tr><th>COST CENTER</th><th>BEBAN BIAYA</th><th>TOTAL COST</th><th class="plan">PLAN MONTHLY</th><th>SELISIH</th><th>%</th></tr>`; keys.forEach(k=>{ let b=perBeban[k]; let tt=hitung(b.list); let plan=PLAN[k]||0; let sel=tt.cost-plan; let pct=(tt.cost/totalCostAll*100).toFixed(1); h+=`<tr><td><b>${b.costCenter}</b></td><td>${b.nama}</td><td>${fmt(tt.cost)}</td><td class="plan">${plan?fmt(plan):'-'}</td><td class="${sel>0?'over':(sel<0?'under':'')}">${sel>0?'+':''}${fmt(sel)}</td><td>${pct}%</td></tr>`; }); h+=`</table></div>`; document.getElementById('hasil').innerHTML=h; }
+function tampil(mode){ let unit=document.getElementById('noUnit').value.trim().toUpperCase(); if(DATA.length===0) return; if(!unit) return; let listAll=DATA.filter(d=>d.lambung.toUpperCase()===unit); if(listAll.length===0){ document.getElementById('hasil').innerHTML=`<div class="card"><b>Unit ${unit} tidak ketemu di MAINTP.</b></div>`; return; } let list=FILTER_COST==='ALL'?listAll:listAll.filter(d=>d.costCenter===FILTER_COST); let info=listAll[0]; let judul="",filtered=[]; if(mode==='ALL'){ judul='SEMUA (MAINTP SAJA)'; filtered=list; } if(mode==='SCHEDULE'){ judul='SCHEDULE SAJA'; filtered=list.filter(d=>d.kategori==='SCHEDULE'); } if(mode==='UNSCHEDULE'){ judul='UNSCHEDULE SAJA'; filtered=list.filter(d=>d.kategori==='UNSCHEDULE'); } if(mode.startsWith('W')){ let w='Week '+mode.slice(1); judul=w.toUpperCase(); filtered=list.filter(d=>d.week===w); } if(mode==='MONTHLY'){ judul='MONTHLY'; filtered=list; } let t=hitung(filtered); let tSch=hitung(list.filter(d=>d.kategori==='SCHEDULE')); let tUnsch=hitung(list.filter(d=>d.kategori==='UNSCHEDULE')); let h=`<div class="card"><small>${info.cluster} • ${info.model} • MAINTP saja</small><h2>${unit} — ${judul}</h2><div class="big">Rp ${fmt(t.cost)}</div><div class="row"><div class="mini"><b>Rp ${fmt2(t.cpu)}</b><span>COST / UNIT</span></div><div class="mini"><b>${fmt(t.qty)}</b><span>TOTAL QTY</span></div><div class="mini"><b>${filtered.length}</b><span>JUMLAH BARIS</span></div></div></div>`; h+=`<div class="card"><b>Perbandingan:</b><table style="min-width:500px"><tr><th>KETEGORI</th><th>TOTAL COST</th><th>TOTAL QTY</th><th>COST / UNIT</th></tr><tr class="sch"><td><b>SCHEDULE</b></td><td>${fmt(tSch.cost)}</td><td>${fmt(tSch.qty)}</td><td><b>Rp ${fmt2(tSch.cpu)}</b></td></tr><tr class="unsch"><td><b>UNSCHEDULE</b></td><td>${fmt(tUnsch.cost)}</td><td>${fmt(tUnsch.qty)}</td><td><b>Rp ${fmt2(tUnsch.cpu)}</b></td></tr></table></div>`; let perBeban={}; listAll.forEach(d=>{ let k=d.costCenter||'LAINNYA'; if(!ALLOWED.has(k)) return; if(!perBeban[k]) perBeban[k]={costCenter:k,nama:d.bebanNama,list:[]}; perBeban[k].list.push(d); }); let keys=Object.keys(perBeban).filter(k=>ALLOWED.has(k)).sort((a,b)=>hitung(perBeban[b].list).cost-hitung(perBeban[a].list).cost); let totalCostAll=hitung(listAll).cost||1; h+=`<div class="card"><b>Per Beban Biaya unit ini (MAINTP saja):</b><table style="min-width:600px"><tr><th>COST CENTER</th><th>BEBAN BIAYA</th><th>TOTAL COST</th><th class="plan">PLAN MONTHLY</th><th>SELISIH</th><th>%</th></tr>`; keys.forEach(k=>{ let b=perBeban[k]; let tt=hitung(b.list); let plan=PLAN[k]||0; let sel=tt.cost-plan; let pct=(tt.cost/totalCostAll*100).toFixed(1); h+=`<tr><td><b>${b.costCenter}</b></td><td>${b.nama}</td><td>${fmt(tt.cost)}</td><td class="plan">${plan?fmt(plan):'-'}</td><td class="${sel>0?'over':(sel<0?'under':'')}">${sel>0?'+':''}${fmt(sel)}</td><td>${pct}%</td></tr>`; }); h+=`</table></div>`; document.getElementById('hasil').innerHTML=h; }
 </script>
 </body>
 </html>
