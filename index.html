@@ -3,70 +3,65 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>REKAP CPU - Cost per Unit per Week</title>
+<title>REKAP CPU - Cost per Unit</title>
 <style>
-  body{font-family:Arial,sans-serif;background:#0f172a;color:#e2e8f0;padding:16px}
-  h1{font-size:20px} h2{font-size:14px;color:#94a3b8}
-  .box{background:#1e293b;padding:12px;border-radius:10px;margin-bottom:12px}
-  textarea{width:100%;height:140px;background:#0f172a;color:#fff;padding:10px;border-radius:8px}
-  button{background:#22c55e;color:#000;font-weight:700;border:0;padding:10px 16px;border-radius:8px;cursor:pointer}
-  table{width:100%;border-collapse:collapse;font-size:12px;background:#fff;color:#000;margin-top:12px}
+  body{font-family:Arial,sans-serif;background:#0f172a;color:#e2e8f0;padding:14px;margin:0}
+  h1{font-size:20px;margin:0} p{font-size:13px;color:#94a3b8}
+  .box{background:#1e293b;padding:12px;border-radius:10px;margin:12px 0}
+  textarea{width:100%;height:150px;background:#0f172a;color:#fff;padding:10px;border-radius:8px;box-sizing:border-box}
+  button{background:#22c55e;color:#000;font-weight:700;border:0;padding:11px 16px;border-radius:8px;cursor:pointer;width:100%;margin-top:8px}
+  button.contoh{background:#facc15}
+  .wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:12px;background:#fff;color:#000}
   th,td{border:1px solid #cbd5e1;padding:6px;text-align:center;white-space:nowrap}
   th{background:#1F4E78;color:#fff}
-  td:first-child,td:nth-child(2),td:nth-child(3){text-align:left}
+  td:nth-child(1),td:nth-child(2),td:nth-child(3){text-align:left}
   .sch{background:#dcfce7} .unsch{background:#fee2e2}
-  .note{font-size:12px;color:#fbbf24}
+  .small{font-size:11px;color:#fbbf24}
 </style>
 </head>
 <body>
 <h1>REKAP CPU — Cost per Unit</h1>
-<h2>Per Week • SCHEDULE / UNSCHEDULE Terpisah • Monthly</h2>
+<p>Per Week • SCHEDULE / UNSCHEDULE Terpisah • Monthly</p>
 
 <div class="box">
-  <b>Cara pakai:</b><br>
-    1. Di Google Sheets DATA-mu, blok semua data dari baris 2 sampai bawah (kolom A sampai AD)<br>
-    2. Copy (Ctrl+C)<br>
-    3. Paste di bawah ini, lalu tap <b>HITUNG</b><br>
-  <span class="note">Kolom yang dibaca: P=Cost, N=Qty, W=NO Lambung, X=MODEL, Y=CLUSTER, Z=KETEGORI, AC=WEEK</span><br><br>
-  <textarea id="input" placeholder="Paste data dari Sheets di sini..."></textarea><br><br>
+  <b>1. Copy data dari Sheets</b><br>
+  Blok data dari baris 2 sampai bawah, kolom A sampai AD, Copy.<br>
+  <span class="small">Yang dibaca: P = Cost, N = Qty, W = NO Lambung, X = MODEL, Y = CLUSTER, Z = KETEGORI, AC = WEEK</span><br><br>
+  <textarea id="input" placeholder="Paste data Sheets di sini..."></textarea>
   <button onclick="hitung()">HITUNG REKAP CPU</button>
-  <button onclick="contoh()" style="background:#facc15">CONTOH DATA</button>
+  <button class="contoh" onclick="contoh()">LIHAT CONTOH</button>
 </div>
 
-<div id="hasil"></div>
+<div class="wrap" id="hasil"></div>
 
 <script>
 function parseWeek(v){
   if(!v) return "";
-  v = v.trim();
-  // terima "Week 1", "WEEK 1", "Week1", "1"
-  let m = v.match(/(\d)/);
-  if(!m) return "";
-  return "Week " + m[1];
+  let m = v.trim().match(/(\d)/);
+  return m ? "Week " + m[1] : "";
 }
 function fmt(n){ return n.toLocaleString('id-ID'); }
 function fmt2(n){ return n.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2}); }
 
 function hitung(){
-  const text = document.getElementById('input').value.trim();
+  let text = document.getElementById('input').value.trim();
   if(!text){ alert('Paste dulu datanya lae'); return; }
-  const rows = text.split(/\r?\n/);
-  // key = CLUSTER|NO LAMBUNG|MODEL|KETEGORI
   let map = {};
-  rows.forEach(line=>{
+  text.split(/\r?\n/).forEach(line=>{
     let c = line.split('\t');
-    if(c.length < 29) return; // butuh sampai kolom AC (index 28)
-    let qty = parseFloat((c[13]||"0").replace(/,/g,'')) || 0; // N = index 13
-    let cost = parseFloat((c[15]||"0").replace(/,/g,'')) || 0; // P = index 15
+    if(c.length < 29) return;
+    let qty = parseFloat((c[13]||"0").replace(/,/g,'')) || 0; // N
+    let cost = parseFloat((c[15]||"0").replace(/,/g,'')) || 0; // P
     let lambung = (c[22]||"").trim(); // W
-    let model = (c[23]||"").trim();   // X
+    let model = (c[23]||"").trim(); // X
     let cluster = (c[24]||"").trim(); // Y
     let kategori = (c[25]||"").trim().toUpperCase(); // Z
     let week = parseWeek(c[28]||""); // AC
     if(!lambung || !kategori) return;
     if(kategori !== 'SCHEDULE' && kategori !== 'UNSCHEDULE') return;
     let key = cluster+"|"+lambung+"|"+model+"|"+kategori;
-    if(!map[key]) map[key] = {cluster,lambung,model,kategori, weeks:{}, monthly:{cost:0,qty:0}};
+    if(!map[key]) map[key] = {cluster,lambung,model,kategori,weeks:{},monthly:{cost:0,qty:0}};
     if(!map[key].weeks[week]) map[key].weeks[week] = {cost:0,qty:0};
     map[key].weeks[week].cost += cost;
     map[key].weeks[week].qty += qty;
@@ -75,33 +70,32 @@ function hitung(){
   });
 
   let keys = Object.keys(map).sort();
-  if(keys.length===0){ document.getElementById('hasil').innerHTML='<b>Data tidak kebaca. Pastikan copy dari kolom A sampai AD.</b>'; return; }
+  if(keys.length===0){ document.getElementById('hasil').innerHTML='<b style="color:white">Data tidak kebaca. Pastikan copy dari A sampai AD.</b>'; return; }
 
-  let html = '<table><tr><th>CLUSTER</th><th>NO LAMBUNG</th><th>MODEL</th><th>KETEGORI</th>';
-  for(let w=1; w<=5; w++){ html += `<th>W${w} Cost</th><th>W${w} Qty</th><th>W${w} Cost/Unit</th>`; }
-  html += '<th>MONTHLY Cost</th><th>MONTHLY Qty</th><th>MONTHLY Cost/Unit</th></tr>';
+  let h = '<table><tr><th>CLUSTER</th><th>NO LAMBUNG</th><th>MODEL</th><th>KETEGORI</th>';
+  for(let w=1;w<=5;w++) h += `<th>W${w} Cost</th><th>W${w} Qty</th><th>W${w} Cost/Unit</th>`;
+  h += '<th>MONTHLY Cost</th><th>MONTHLY Qty</th><th>MONTHLY Cost/Unit</th></tr>';
 
   keys.forEach(k=>{
     let d = map[k];
     let cls = d.kategori==='SCHEDULE' ? 'sch' : 'unsch';
-    html += `<tr class="${cls}"><td>${d.cluster}</td><td><b>${d.lambung}</b></td><td>${d.model}</td><td><b>${d.kategori}</b></td>`;
-    for(let w=1; w<=5; w++){
+    h += `<tr class="${cls}"><td>${d.cluster}</td><td><b>${d.lambung}</b></td><td>${d.model}</td><td><b>${d.kategori}</b></td>`;
+    for(let w=1;w<=5;w++){
       let wk = d.weeks['Week '+w] || {cost:0,qty:0};
       let cpu = wk.qty===0 ? 0 : wk.cost/wk.qty;
-      html += `<td>${fmt(wk.cost)}</td><td>${fmt(wk.qty)}</td><td><b>${fmt2(cpu)}</b></td>`;
+      h += `<td>${fmt(wk.cost)}</td><td>${fmt(wk.qty)}</td><td><b>${fmt2(cpu)}</b></td>`;
     }
     let mcpu = d.monthly.qty===0 ? 0 : d.monthly.cost/d.monthly.qty;
-    html += `<td><b>${fmt(d.monthly.cost)}</b></td><td><b>${fmt(d.monthly.qty)}</b></td><td><b>${fmt2(mcpu)}</b></td></tr>`;
+    h += `<td><b>${fmt(d.monthly.cost)}</b></td><td><b>${fmt(d.monthly.qty)}</b></td><td><b>${fmt2(mcpu)}</b></td></tr>`;
   });
-  html += '</table>';
-  html += '<p style="font-size:12px">Rumus: Cost per Unit = Total Cost (kolom P) / Total Qty (kolom N), dijumlah per NO Lambung (W) + KETEGORI (Z) + WEEK (AC).</p>';
-  document.getElementById('hasil').innerHTML = html;
+  h += '</table><p style="color:#fff;font-size:11px">Rumus: Cost per Unit = Total Cost (P) / Total Qty (N), dijumlah per NO Lambung (W) + KETEGORI (Z) + WEEK (AC).</p>';
+  document.getElementById('hasil').innerHTML = h;
 }
 function contoh(){
   document.getElementById('input').value =
-  "12/1/2026\t0:27:48\t5000000230\tKITS BOTOL SAN\t51010506\tB. Pemk Consum\t110101248\tPS1\tPL26\t3\tPC\t25900\tX\tX\tX\tX\tX\tX\tX\tX\tX\tCP038\tRS8200H\tMINING - ROAD\tSCHEDULE\tX\tX\tWeek 1\n" +
-  "12/1/2026\t0:27:48\t5000000230\tKITS BOTOL SAN\t51010506\tB. Pemk Consum\t110101248\tPS1\tPL26\t2\tPC\t51000\tX\tX\tX\tX\tX\tX\tX\tX\tX\tCP038\tRS8200H\tMINING - ROAD\tUNSCHEDULE\tX\tX\tWeek 1\n" +
-  "12/1/2026\t0:27:48\t5000000230\tKITS BOTOL SAN\t51010506\tB. Pemk Consum\t110101248\tPS1\tPL26\t1\tPC\t30000\tX\tX\tX\tX\tX\tX\tX\tX\tX\tCP038\tRS8200H\tMINING - ROAD\tSCHEDULE\tX\tX\tWeek 2";
+  "12/1/2026\t0:00\t1\tITEM\t51010506\tX\t1\tPS1\tPL26\t3\tPC\t25900\tX\tX\tX\tX\tX\tX\tX\tX\tX\tCP038\tRS8200H\tMINING - ROAD\tSCHEDULE\tX\tX\tWeek 1\n" +
+  "12/1/2026\t0:00\t1\tITEM\t51010506\tX\t1\tPS1\tPL26\t2\tPC\t51000\tX\tX\tX\tX\tX\tX\tX\tX\tX\tCP038\tRS8200H\tMINING - ROAD\tUNSCHEDULE\tX\tX\tWeek 1\n" +
+  "12/1/2026\t0:00\t1\tITEM\t51010506\tX\t1\tPS1\tPL26\t1\tPC\t30000\tX\tX\tX\tX\tX\tX\tX\tX\tX\tCP038\tRS8200H\tMINING - ROAD\tSCHEDULE\tX\tX\tWeek 2";
   hitung();
 }
 </script>
