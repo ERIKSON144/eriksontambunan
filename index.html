@@ -1,271 +1,728 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CEK COST - VERSI FIX-39 (TOTAL PER BULAN & PER MONTHLY)</title>
-<style>
-  :root{
-    --bg:#0b0d10;
-    --panel:#14181f;
-    --panel2:#1b2029;
-    --border:#2a313d;
-    --gold:#facc15;
-    --gold-dark:#eab308;
-    --text:#f1f5f9;
-    --muted:#94a3b8;
-    --sch:#22c55e;
-    --unsch:#ef4444;
-    --comm:#a855f7;
-    --plan:#84cc16;
-    --act:#0ea5e9;
-  }
-  *{box-sizing:border-box}
-  body{font-family:Arial,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:12px}
-
-  /* TOP NAV TABS */
-  .nav-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
-  .tab-btn{background:#181c24;color:#cbd5e1;border:1px solid var(--border);padding:9px 14px;border-radius:6px;font-weight:700;font-size:12px;cursor:pointer;text-transform:uppercase}
-  .tab-btn:hover{border-color:var(--gold);color:#fff}
-  .tab-btn.active{background:var(--gold);color:#000;border-color:var(--gold)}
-  .nav-spacer{flex:1}
-  .btn-exp{padding:9px 12px;border:0;border-radius:6px;font-weight:700;font-size:11px;cursor:pointer;text-transform:uppercase}
-  .b-excel{background:#16a34a;color:#fff}
-  .b-pdf{background:#dc2626;color:#fff}
-
-  /* SUB BAR DATA & STATUS */
-  .sub-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#11151c;border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:11px}
-  .pill{background:#1c222d;border:1px solid #334155;color:#e2e8f0;padding:5px 9px;border-radius:5px;font-weight:700}
-  .pill-live{color:#4ade80;border-color:#166534;background:#052e16}
-  .btn-sync{background:#0f766e;color:#fff;border:1px solid #14b8a6;padding:6px 10px;border-radius:5px;font-weight:700;font-size:11px;cursor:pointer;text-transform:uppercase}
-  .btn-sync:hover{background:#0d9488}
-  input.link-inline{flex:1 1 260px;padding:6px 8px;font-size:11px;background:#090b0e;color:#86efac;border:1px solid #2a313d;border-radius:5px}
-
-  /* HEADER BANNER ALA GAMBAR */
-  .banner{display:grid;grid-template-columns:1.25fr 1.35fr 0.9fr;gap:10px;background:#12161d;border:2px solid var(--gold);border-radius:8px;padding:10px;margin-bottom:12px;align-items:center}
-  .brand-box{display:flex;align-items:center;gap:10px}
-  .brand-icon{width:54px;height:44px;border:2px solid var(--gold);border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--gold);font-size:16px;background:#0b0d10;flex-shrink:0}
-  .brand-title{font-size:24px;font-weight:900;color:var(--gold);letter-spacing:0.5px;text-transform:uppercase;line-height:1.05}
-  .brand-sub{font-size:10px;font-weight:700;color:#cbd5e1;text-transform:uppercase;margin-top:3px;letter-spacing:0.4px}
-  .mode-stack{display:flex;flex-direction:column;gap:6px}
-  .mode-top-btn{background:var(--gold);color:#000;border:0;border-radius:5px;padding:9px;font-weight:900;font-size:13px;cursor:pointer;text-transform:uppercase}
-  .mode-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-  .mode-sub-btn{background:#0b0d10;color:var(--gold);border:2px solid var(--gold);border-radius:5px;padding:8px 4px;font-weight:900;font-size:12px;cursor:pointer;text-transform:uppercase}
-  .mode-sub-btn.active{background:var(--gold);color:#000}
-  .proj-box{background:var(--gold);color:#000;border-radius:6px;padding:10px 12px;text-align:right}
-  .proj-title{font-size:20px;font-weight:900;text-transform:uppercase;line-height:1.1}
-  .proj-sub{font-size:10px;font-weight:800;text-transform:uppercase;margin-top:4px;border-top:1px solid rgba(0,0,0,0.25);padding-top:4px}
-  .gold-rule{height:4px;background:var(--gold);margin:-6px 0 12px 0;border-radius:2px}
-
-  /* MAIN LAYOUT: SIDEBAR KIRI + KONTEN KANAN */
-  .main-grid{display:grid;grid-template-columns:250px 1fr;gap:12px;align-items:start}
-  .sidebar{display:flex;flex-direction:column;gap:10px}
-  .side-card{background:var(--panel);border:1px solid var(--border);border-radius:8px;overflow:hidden}
-  .side-hdr{background:var(--gold);color:#000;font-weight:900;font-size:12px;padding:7px 10px;display:flex;justify-content:space-between;align-items:center;text-transform:uppercase}
-  .side-body{padding:8px}
-  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-  .f-btn{background:#222834;color:#e2e8f0;border:1px solid #364152;border-radius:5px;padding:7px 4px;font-size:11px;font-weight:700;cursor:pointer;text-transform:uppercase}
-  .f-btn:hover{border-color:var(--gold)}
-  .f-btn.active{background:var(--gold);color:#000;border-color:var(--gold)}
-  select.dark-sel, input.dark-inp{width:100%;padding:8px;border-radius:5px;border:1px solid #3b4658;background:#0d1016;color:#fff;font-size:12px;font-weight:700;text-transform:uppercase;margin-top:6px}
-  select.unit-hl{background:#fef08a;color:#000;border:2px solid var(--gold)}
-
-  .content-col{min-width:0}
-
-  /* RINGKASAN KARTU */
-  .card{background:#fff;color:#0f172a;border-radius:10px;padding:14px;margin-bottom:12px;overflow-x:auto;border:1px solid #cbd5e1}
-  .card-dark{background:var(--panel);color:var(--text);border-radius:10px;padding:14px;margin-bottom:12px;overflow-x:auto;border:1px solid var(--border)}
-  .card h2{margin:0;font-size:17px;text-transform:uppercase}
-  .card small{color:#475569;text-transform:uppercase;font-weight:700}
-  .big{font-size:26px;font-weight:900;margin:6px 0}
-  .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-  .mini{flex:1 1 175px;background:#f1f5f9;border-radius:8px;padding:10px;text-align:center;border:1px solid #e2e8f0}
-  .mini b{display:block;font-size:15px}
-  .mini span{font-size:10px;color:#475569;font-weight:700;text-transform:uppercase}
-
-  /* GRAFIK BAR HORIZONTAL ALA GAMBAR */
-  .bar-row{margin:10px 0}
-  .bar-meta{display:flex;justify-content:space-between;font-size:11px;font-weight:800;text-transform:uppercase;margin-bottom:4px}
-  .bar-track{background:#0b0d10;border:1px solid #2a313d;border-radius:4px;height:18px;overflow:hidden;margin-bottom:3px}
-  .bar-fill-act{height:100%;background:linear-gradient(90deg,#ea580c,#f97316);transition:width 0.3s}
-
-  /* TABEL */
-  table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;min-width:1600px}
-  table.top10-u{min-width:1150px}
-  table.top10-all{min-width:3300px}
-  table.tahunan{min-width:2000px}
-  table.rekap{min-width:900px}
-  th,td{border:1px solid #cbd5e1;padding:7px 6px;text-align:center;white-space:nowrap}
-  th{background:#1F4E78;color:#fff;text-transform:uppercase}
-  td:nth-child(2){text-align:left}
-  table.top10-u td:nth-child(2), table.top10-all td:nth-child(2){text-align:center}
-  th.plan{background:#92D050;color:#000} td.plan{background:#e2efd9}
-  th.act{background:#00B0F0;color:#000} td.act{background:#ddebf7}
-  th.w1{background:#00B0F0;color:#000} th.pw1{background:#92D050;color:#000} th.sel{background:#FFFFFF;color:#000}
-  th.top10{background:#1e293b;color:#fff}
-  th.sub-sch{background:#dcfce7;color:#166534;font-size:11px}
-  th.sub-unsch{background:#fee2e2;color:#991b1b;font-size:11px}
-  th.sub-comm{background:#f3e8ff;color:#6b21a8;font-size:11px}
-  tr.tot-row td{background:#fef08a;color:#000;font-weight:800;border-top:2px solid #0f172a}
-  .over{color:#dc2626;font-weight:700} .under{color:#16a34a;font-weight:700}
-  .sch{background:#dcfce7} .unsch{background:#fee2e2} .comm{background:#f3e8ff}
-  .klik{cursor:pointer} .klik:hover{background:#fef9c3}
-  .unit-link{font-weight:800;text-decoration:underline;cursor:pointer;text-transform:uppercase;color:#0f172a}
-  .unit-link:hover{color:#2563eb}
-  .debug-box{font-size:11px;color:#e2e8f0;background:#07090c;border:1px solid #262d38;padding:8px;border-radius:6px;white-space:pre-wrap;margin-top:8px}
-
-  @media (max-width: 920px){
-    .main-grid{grid-template-columns:1fr}
-    .banner{grid-template-columns:1fr}
-    .proj-box{text-align:left}
-  }
-  @media print {
-    @page { size: landscape; margin: 8mm; }
-    body { background: #fff !important; color: #000 !important; padding: 0 !important; }
-    .no-print { display: none !important; }
-    .card, .card-dark { background:#fff !important; color:#000 !important; box-shadow: none !important; border: 1px solid #94a3b8 !important; page-break-inside: avoid; margin-top: 8px; padding: 8px; overflow: visible !important; }
-    table { min-width: 100% !important; font-size: 8px !important; }
-    th, td { padding: 3px 2px !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  }
-</style>
-</head>
-<body>
-
-<!-- BAR TAB NAVIGASI ATAS -->
-<div class="nav-bar no-print">
-  <button class="tab-btn active" id="tab-overview" onclick="setTab('OVERVIEW')">1. OVERVIEW & TOP 10 UNIT</button>
-  <button class="tab-btn" id="tab-beban" onclick="setTab('BEBAN')">2. TOTAL PER BEBAN & WEEK</button>
-  <button class="tab-btn" id="tab-tahunan" onclick="setTab('TAHUNAN')">3. REKAP 12 BULAN (PLAN VS ACT)</button>
-  <button class="tab-btn" id="tab-unit" onclick="setTab('UNIT')">4. DETAIL PER UNIT (KOB)</button>
-  <button class="tab-btn" id="tab-log" onclick="setTab('LOG')">5. LOG SINKRONISASI DATA</button>
-  <div class="nav-spacer"></div>
-  <button class="btn-exp b-excel" onclick="exportToExcel()">📥 EXPORT EXCEL</button>
-  <button class="btn-exp b-pdf" onclick="exportToPDF()">📄 EXPORT PDF</button>
-</div>
-
-<!-- SUB BAR STATUS LIVE & LINK -->
-<div class="sub-bar no-print">
-  <span class="pill pill-live" id="liveStatus">⏳ MENGHUBUNGKAN...</span>
-  <span class="pill" id="pillKOB">KOB+KSB: -</span>
-  <span class="pill" id="pillUnit">UNIT KOB: -</span>
-  <span class="pill" id="pillPlan">PLAN: -</span>
-  <input class="link-inline" id="pubUrl" value="https://docs.google.com/spreadsheets/d/e/2PACX-1vSzPobcXwlsYr_GvPOd4MlOC_Lqk7hxRvV8I3oNKd0WG4d33RaqtbfM_f2rz8brIveW9m7LJv3cFoBn/pubhtml">
-  <button class="btn-sync" onclick="loadSemua()">🔄 SINKRONKAN ULANG</button>
-</div>
-
-<!-- HEADER BANNER UTAMA -->
-<div class="banner no-print">
-  <div class="brand-box">
-    <div class="brand-icon">COST</div>
-    <div>
-      <div class="brand-title">COST DASHBOARD</div>
-      <div class="brand-sub">FIX-39 • KOB + KSB + PLAN • UNIT & TOP 10 DARI KOB</div>
-    </div>
-  </div>
-  <div class="mode-stack">
-    <button class="mode-top-btn" onclick="resetKeOverview()">RINGKASAN & TOP 10 UNIT (KOB)</button>
-    <div class="mode-row">
-      <button class="mode-sub-btn" id="btnScopeYTD" onclick="setScope('ALL')">YTD (1 TAHUN)</button>
-      <button class="mode-sub-btn active" id="btnScopeMTD" onclick="setScope('MTD')">MTD (BULAN AKTIF)</button>
-      <button class="mode-sub-btn" id="btnScopeWTD" onclick="setTab('BEBAN')">WEEKLY (W1-W5)</button>
-    </div>
-  </div>
-  <div class="proj-box">
-    <div class="proj-title">CEK COST UNIT</div>
-    <div class="proj-sub" id="bannerPeriode">SEMUA TAHUN • DESEMBER</div>
-  </div>
-</div>
-<div class="gold-rule no-print"></div>
-
-<!-- LAYOUT UTAMA: SIDEBAR FILTER KIRI + KONTEN KANAN -->
-<div class="main-grid">
-  <div class="sidebar no-print">
-    <!-- FILTER TAHUN & BULAN -->
-    <div class="side-card">
-      <div class="side-hdr"><span>YEAR & MONTH</span><span>ALL</span></div>
-      <div class="side-body">
-        <select class="dark-sel" id="tahunFilter" onchange="onFilterBerubah()">
-          <option value="ALL">SEMUA TAHUN</option>
-        </select>
-        <div class="grid-3" style="margin-top:7px" id="bulanGrid"></div>
-        <select class="dark-sel" id="bulanFilter" onchange="syncBulanGrid(); onFilterBerubah()">
-          <option value="ALL">SEMUA BULAN (12 BULAN)</option>
-          <option value="1">1 — JANUARI</option>
-          <option value="2">2 — FEBRUARI</option>
-          <option value="3">3 — MARET</option>
-          <option value="4">4 — APRIL</option>
-          <option value="5">5 — MEI</option>
-          <option value="6">6 — JUNI</option>
-          <option value="7">7 — JULI</option>
-          <option value="8">8 — AGUSTUS</option>
-          <option value="9">9 — SEPTEMBER</option>
-          <option value="10">10 — OKTOBER</option>
-          <option value="11">11 — NOVEMBER</option>
-          <option value="12" selected>12 — DESEMBER</option>
-        </select>
-      </div>
-    </div>
-
-    <!-- FILTER KATEGORI -->
-    <div class="side-card">
-      <div class="side-hdr"><span>KATEGORI (KOB)</span><span id="katBadge">ALL</span></div>
-      <div class="side-body">
-        <div class="grid-2">
-          <button class="f-btn active" id="katBtn-ALL" onclick="setKategoriFilter('ALL')">SEMUA</button>
-          <button class="f-btn" id="katBtn-SCHEDULE" onclick="setKategoriFilter('SCHEDULE')">SCHEDULE</button>
-          <button class="f-btn" id="katBtn-UNSCHEDULE" onclick="setKategoriFilter('UNSCHEDULE')">UNSCHEDULE</button>
-          <button class="f-btn" id="katBtn-COMMISSIONING" onclick="setKategoriFilter('COMMISSIONING')">COMMISSIONING</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- PILIH / CARI UNIT DARI KOB -->
-    <div class="side-card">
-      <div class="side-hdr"><span>UNIT (NO LAMBUNG)</span><span>KOB</span></div>
-      <div class="side-body">
-        <select class="dark-sel unit-hl" id="selectUnit" onchange="pilihUnitDariDropdown()">
-          <option value="">⏳ MEMUAT UNIT...</option>
-        </select>
-        <input class="dark-inp" id="noUnit" placeholder="KETIK NO LAMBUNG" list="listUnit" oninput="autoCari()" autocomplete="off">
-        <datalist id="listUnit"></datalist>
-        <div class="grid-3" style="margin-top:6px">
-          <button class="f-btn" onclick="tampilUnitMode('W1')">W1</button>
-          <button class="f-btn" onclick="tampilUnitMode('W2')">W2</button>
-          <button class="f-btn" onclick="tampilUnitMode('W3')">W3</button>
-          <button class="f-btn" onclick="tampilUnitMode('W4')">W4</button>
-          <button class="f-btn" onclick="tampilUnitMode('W5')">W5</button>
-          <button class="f-btn" onclick="tampilUnitMode('ALL')">ALL</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="content-col">
-    <div id="hasil"></div>
-    <div class="card-dark no-print" id="panelLog" style="display:none">
-      <b style="color:var(--gold);text-transform:uppercase">LOG SINKRONISASI KOB + KSB + PLAN</b>
-      <div id="debugKOB" class="debug-box"></div>
-    </div>
-  </div>
-</div>
-
 <script>
-let DATA=[]; let DATA_KOBKSB=[]; let timerCari=null;
-let TAB_AKTIF='OVERVIEW'; let KAT_FILTER='ALL'; let UNIT_MODE='ALL';
-let PLAN_M={}; let PLAN_W={}; let PLAN={};
+let DATA = [];
+let DATA_KOBKSB = [];
+let RAW_ROWS = [];
+let PLAN_M = {};
+let PLAN_W = {};
+let PLAN = {};
+let LOGS = [];
 
-const BEBAN={"51010501":"B. Pemk Sparepart","51010502":"B. Pemk Ban & Velg","51010503":"B. Pemakaian Oli","51010504":"B. Pemk Grease","51010505":"B. Pemk Coolant","51010506":"B. Pemk Consumable","51010802":"Beban Pemeliharaan Mesin","51010803":"Beban Pemeliharaan Alat Berat","51010804":"B. Mobils Kend/Unit","51010409":"B. Lab & Analisa Sampl","51010401":"B. Alat Tulis Kantor","51010807":"B. Tools","51010806":"B. Perltn & Perlengkpn","51010404":"Beban P3K"};
-const URUTAN_BEBAN=["51010501","51010502","51010503","51010504","51010505","51010506","51010802","51010803","51010804","51010409","51010401","51010807","51010806","51010404"];
+let TAB_AKTIF = 'OVERVIEW';
+let KAT_FILTER = 'ALL';
+let UNIT_MODE = 'ALL';
+let SCOPE_MODE = 'MTD'; // 'ALL' (YTD), 'MTD', 'WTD'
+let timerCari = null;
+
+const BEBAN = {
+  "51010501": "B. Pemk Sparepart",
+  "51010502": "B. Pemk Ban & Velg",
+  "51010503": "B. Pemakaian Oli",
+  "51010504": "B. Pemk Grease",
+  "51010505": "B. Pemk Coolant",
+  "51010506": "B. Pemk Consumable",
+  "51010802": "Beban Pemeliharaan Mesin",
+  "51010803": "Beban Pemeliharaan Alat Berat",
+  "51010804": "B. Mobils Kend/Unit",
+  "51010409": "B. Lab & Analisa Sampl",
+  "51010401": "B. Alat Tulis Kantor",
+  "51010807": "B. Tools",
+  "51010806": "B. Perltn & Perlengkpn",
+  "51010404": "Beban P3K"
+};
+
+const URUTAN_BEBAN = [
+  "51010501","51010502","51010503","51010504","51010505","51010506",
+  "51010802","51010803","51010804","51010409","51010401","51010807",
+  "51010806","51010404"
+];
 const ALLOWED = new Set(URUTAN_BEBAN);
 
 const GID_KOB  = "674475942";
 const GID_KSB  = "236236235";
 const GID_PLAN = "1436106374";
 
-const BULAN_NAMES=["JANUARI","FEBRUARI","MARET","APRIL","MEI","JUNI","JULI","AGUSTUS","SEPTEMBER","OKTOBER","NOVEMBER","DESEMBER"];
-const BULAN_SHORT=["JANUARI","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+const BULAN_NAMES = ["JANUARI","FEBRUARI","MARET","APRIL","MEI","JUNI","JULI","AGUSTUS","SEPTEMBER","OKTOBER","NOVEMBER","DESEMBER"];
+const BULAN_SHORT = ["JAN","FEB","MAR","APR","MEI","JUN","JUL","AGU","SEP","OKT","NOV","DES"];
 
-function renderBulanGrid(){
-  let blnF = document.getElementById('bulanFilter').value;
-  let
+function addLog(msg) {
+  const jam = new Date().toLocaleTimeString('id-ID');
+  LOGS.unshift(`[${jam}] ${msg}`);
+  const box = document.getElementById('debugKOB');
+  if (box) box.textContent = LOGS.slice(0, 80).join('\n');
+}
+
+function parseAngka(val) {
+  if (val === null || val === undefined || val === '') return 0;
+  if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+  let s = String(val).trim();
+  if (!s || s === '-' || /^#/.test(s)) return 0;
+  // Tangani format angka Indonesia/US/koma/titik
+  if (/^-?\d{1,3}(\.\d{3})*(,\d+)?$/.test(s)) {
+    s = s.replace(/\./g, '').replace(',', '.');
+  } else {
+    s = s.replace(/,/g, '');
+  }
+  s = s.replace(/[^0-9.-]+/g, '');
+  const n = parseFloat(s);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function formatRupiah(num) {
+  const n = Number(num) || 0;
+  return n.toLocaleString('id-ID', { maximumFractionDigits: 0 });
+}
+
+function parseBulan(val) {
+  if (!val) return 0;
+  const s = String(val).trim().toUpperCase();
+  const numMatch = s.match(/^(1[0-2]|0?[1-9])(\b|\s|—|-)/);
+  if (numMatch) return parseInt(numMatch[1], 10);
+  const directNum = parseInt(s, 10);
+  if (directNum >= 1 && directNum <= 12 && String(directNum) === s) return directNum;
+
+  const mapBulan = {
+    JAN: 1, JANUARI: 1, JANUARY: 1,
+    FEB: 2, FEBRUARI: 2, FEBRUARY: 2,
+    MAR: 3, MARET: 3, MARCH: 3,
+    APR: 4, APRIL: 4,
+    MEI: 5, MAY: 5,
+    JUN: 6, JUNI: 6, JUNE: 6,
+    JUL: 7, JULI: 7, JULY: 7,
+    AGU: 8, AGUSTUS: 8, AUG: 8, AUGUST: 8,
+    SEP: 9, SEPT: 9, SEPTEMBER: 9,
+    OKT: 10, OKTOBER: 10, OCT: 10, OCTOBER: 10,
+    NOV: 11, NOVEMBER: 11,
+    DES: 12, DESEMBER: 12, DEC: 12, DECEMBER: 12
+  };
+  for (const [k, v] of Object.entries(mapBulan)) {
+    if (s.includes(k)) return v;
+  }
+  const d = new Date(s);
+  if (!isNaN(d.getTime())) return d.getMonth() + 1;
+  return 0;
+}
+
+function parseTahun(val) {
+  if (!val) return '';
+  const m = String(val).match(/\b(20\d{2})\b/);
+  return m ? m[1] : String(val).trim();
+}
+
+function deteksiKodeBeban(obj) {
+  for (const v of Object.values(obj)) {
+    const m = String(v || '').match(/\b(5101\d{4})\b/);
+    if (m && ALLOWED.has(m[1])) return m[1];
+  }
+  return '';
+}
+
+function deteksiKategori(obj) {
+  const gab = Object.values(obj).join(' ').toUpperCase();
+  if (gab.includes('UNSCHEDULE') || gab.includes('UNSCH')) return 'UNSCHEDULE';
+  if (gab.includes('COMMISSIONING') || gab.includes('COMM')) return 'COMMISSIONING';
+  if (gab.includes('SCHEDULE') || gab.includes('SCH')) return 'SCHEDULE';
+  return 'SCHEDULE';
+}
+
+function getBasePubUrl() {
+  const inp = document.getElementById('pubUrl');
+  let raw = (inp ? inp.value : '').trim();
+  if (!raw) return '';
+  // Normalisasi ke base URL pub
+  raw = raw.replace(/\/pubhtml.*$/i, '/pub').replace(/\/pub\?.*$/i, '/pub');
+  if (!raw.endsWith('/pub') && raw.includes('/d/e/')) {
+    raw = raw.replace(/\/+$/, '') + '/pub';
+  }
+  return raw;
+}
+
+function buildSheetCsvUrl(gid) {
+  const base = getBasePubUrl();
+  if (!base) return '';
+  const sep = base.includes('?') ? '&' : '?';
+  return `${base}${sep}gid=${encodeURIComponent(gid)}&single=true&output=csv&_t=${Date.now()}`;
+}
+
+function parseCSVText(csvText) {
+  const rows = [];
+  let row = [];
+  let cur = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < csvText.length; i++) {
+    const ch = csvText[i];
+    const next = csvText[i + 1];
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        cur += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cur += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        row.push(cur.trim());
+        cur = '';
+      } else if (ch === '\r' && next === '\n') {
+        row.push(cur.trim());
+        rows.push(row);
+        row = [];
+        cur = '';
+        i++;
+      } else if (ch === '\n' || ch === '\r') {
+        row.push(cur.trim());
+        rows.push(row);
+        row = [];
+        cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+  }
+  if (cur.length > 0 || row.length > 0) {
+    row.push(cur.trim());
+    rows.push(row);
+  }
+  if (!rows.length) return [];
+
+  // Cari baris header yang paling masuk akal
+  let headerIdx = 0;
+  for (let i = 0; i < Math.min(rows.length, 10); i++) {
+    const nonEmpty = rows[i].filter(c => c !== '').length;
+    if (nonEmpty >= 2) {
+      headerIdx = i;
+      break;
+    }
+  }
+
+  const headers = rows[headerIdx].map((h, idx) => h || `COL_${idx}`);
+  const result = [];
+  for (let r = headerIdx + 1; r < rows.length; r++) {
+    const arr = rows[r];
+    if (!arr || arr.every(c => c === '')) continue;
+    const obj = {};
+    headers.forEach((h, idx) => {
+      obj[h] = arr[idx] !== undefined ? arr[idx] : '';
+    });
+    result.push(obj);
+  }
+  return result;
+}
+
+async function fetchSheetRows(gid, label) {
+  const url = buildSheetCsvUrl(gid);
+  addLog(`Mengambil ${label} (gid=${gid})...`);
+  const res = await fetch(url, { cache: 'no-store' });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} saat memuat ${label}`);
+  }
+  const text = await res.text();
+  if (/<!doctype html>|<html/i.test(text.slice(0, 200))) {
+    throw new Error(`Respon ${label} berupa HTML (cek status Publish to Web / gid)`);
+  }
+  const parsed = parseCSVText(text);
+  addLog(`${label}: ${parsed.length} baris terbaca.`);
+  return parsed;
+}
+
+function normalisasiRecord(r, sumber) {
+  const keys = Object.keys(r);
+  const findKey = (patterns) => keys.find(k => patterns.some(p => k.toUpperCase().includes(p)));
+
+  const kTahun = findKey(['TAHUN', 'YEAR', 'THN']);
+  const kBulan = findKey(['BULAN', 'MONTH', 'BLN', 'PERIODE', 'TANGGAL', 'DATE']);
+  const kUnit  = findKey(['LAMBUNG', 'NO UNIT', 'KODE UNIT', 'UNIT', 'ALAT', 'EQ']);
+  const kKat   = findKey(['KATEGORI', 'CATEGORY', 'TIPE', 'JENIS', 'STATUS']);
+  const kBeban = findKey(['BEBAN', 'AKUN', 'ACCOUNT', 'COA', 'KODE']);
+  const kTotal = findKey(['TOTAL', 'JUMLAH', 'AMOUNT', 'COST', 'ACTUAL', 'ACT', 'REALISASI', 'NILAI']);
+
+  const kW1 = keys.find(k => /\b(W1|WK1|WEEK\s*1|MINGGU\s*1)\b/i.test(k));
+  const kW2 = keys.find(k => /\b(W2|WK2|WEEK\s*2|MINGGU\s*2)\b/i.test(k));
+  const kW3 = keys.find(k => /\b(W3|WK3|WEEK\s*3|MINGGU\s*3)\b/i.test(k));
+  const kW4 = keys.find(k => /\b(W4|WK4|WEEK\s*4|MINGGU\s*4)\b/i.test(k));
+  const kW5 = keys.find(k => /\b(W5|WK5|WEEK\s*5|MINGGU\s*5)\b/i.test(k));
+
+  const tahun = parseTahun(kTahun ? r[kTahun] : '');
+  const bulan = parseBulan(kBulan ? r[kBulan] : '');
+  const unit  = String(kUnit ? r[kUnit] : '').trim().toUpperCase();
+  const beban = deteksiKodeBeban(kBeban ? { b: r[kBeban], ...r } : r);
+  const kategori = kKat ? deteksiKategori({ k: r[kKat] }) : deteksiKategori(r);
+
+  const w1 = parseAngka(kW1 ? r[kW1] : 0);
+  const w2 = parseAngka(kW2 ? r[kW2] : 0);
+  const w3 = parseAngka(kW3 ? r[kW3] : 0);
+  const w4 = parseAngka(kW4 ? r[kW4] : 0);
+  const w5 = parseAngka(kW5 ? r[kW5] : 0);
+  const sumW = w1 + w2 + w3 + w4 + w5;
+  const total = kTotal ? (parseAngka(r[kTotal]) || sumW) : sumW;
+
+  return {
+    sumber,
+    tahun,
+    bulan,
+    unit,
+    beban,
+    kategori,
+    w1, w2, w3, w4, w5,
+    total
+  };
+}
+
+function prosesPlan(rowsPlan) {
+  PLAN_M = {};
+  PLAN_W = {};
+  PLAN = {};
+  let totalPlan = 0;
+
+  for (const r of rowsPlan) {
+    const keys = Object.keys(r);
+    const kBulan = keys.find(k => /BULAN|MONTH|BLN/i.test(k));
+    const kBeban = keys.find(k => /BEBAN|AKUN|COA|KODE/i.test(k));
+    const kPlan  = keys.find(k => /PLAN|ANGGARAN|BUDGET|TOTAL|NILAI/i.test(k));
+
+    const bln = parseBulan(kBulan ? r[kBulan] : '');
+    const bbn = deteksiKodeBeban(kBeban ? { b: r[kBeban], ...r } : r) || 'ALL';
+    const val = parseAngka(kPlan ? r[kPlan] : 0);
+
+    totalPlan += val;
+    if (bln > 0) {
+      PLAN_M[bln] = (PLAN_M[bln] || 0) + val;
+      PLAN[`${bln}_${bbn}`] = (PLAN[`${bln}_${bbn}`] || 0) + val;
+    }
+    PLAN[bbn] = (PLAN[bbn] || 0) + val;
+  }
+  return totalPlan;
+}
+
+function isiDropdownTahunDanUnit() {
+  const tahunSet = new Set();
+  const unitSet = new Set();
+
+  DATA.forEach(d => {
+    if (d.tahun) tahunSet.add(d.tahun);
+    if (d.unit) unitSet.add(d.unit);
+  });
+
+  const selThn = document.getElementById('tahunFilter');
+  const prevThn = selThn.value;
+  const sortedThn = [...tahunSet].sort().reverse();
+  selThn.innerHTML = `<option value="ALL">SEMUA TAHUN</option>` +
+    sortedThn.map(t => `<option value="${t}">${t}</option>`).join('');
+  if (prevThn && [...selThn.options].some(o => o.value === prevThn)) {
+    selThn.value = prevThn;
+  }
+
+  const sortedUnit = [...unitSet].sort();
+  const selUnit = document.getElementById('selectUnit');
+  const prevUnit = selUnit.value;
+  selUnit.innerHTML = `<option value="">-- PILIH UNIT (${sortedUnit.length}) --</option>` +
+    sortedUnit.map(u => `<option value="${u}">${u}</option>`).join('');
+  if (prevUnit && sortedUnit.includes(prevUnit)) selUnit.value = prevUnit;
+
+  const dl = document.getElementById('listUnit');
+  dl.innerHTML = sortedUnit.map(u => `<option value="${u}">`).join('');
+}
+
+function renderBulanGrid() {
+  const blnF = document.getElementById('bulanFilter').value;
+  const grid = document.getElementById('bulanGrid');
+  if (!grid) return;
+
+  grid.innerHTML = BULAN_SHORT.map((label, idx) => {
+    const val = String(idx + 1);
+    const active = blnF === val ? 'active' : '';
+    return `<button type="button" class="f-btn ${active}" onclick="pilihBulanCepat('${val}')">${label}</button>`;
+  }).join('');
+}
+
+function pilihBulanCepat(blnVal) {
+  const sel = document.getElementById('bulanFilter');
+  sel.value = (sel.value === blnVal) ? 'ALL' : blnVal;
+  syncBulanGrid();
+  onFilterBerubah();
+}
+
+function syncBulanGrid() {
+  renderBulanGrid();
+  updateBannerPeriode();
+}
+
+function updateBannerPeriode() {
+  const thn = document.getElementById('tahunFilter').value;
+  const bln = document.getElementById('bulanFilter').value;
+  const txtThn = thn === 'ALL' ? 'SEMUA TAHUN' : `TAHUN ${thn}`;
+  const txtBln = bln === 'ALL' ? 'SEMUA BULAN' : BULAN_NAMES[Number(bln) - 1] || bln;
+  const el = document.getElementById('bannerPeriode');
+  if (el) el.textContent = `${txtThn} • ${txtBln}`;
+}
+
+function getFilteredData() {
+  const thn = document.getElementById('tahunFilter').value;
+  const bln = document.getElementById('bulanFilter').value;
+  const unitTxt = (document.getElementById('noUnit').value || '').trim().toUpperCase();
+  const unitSel = (document.getElementById('selectUnit').value || '').trim().toUpperCase();
+  const targetUnit = unitTxt || unitSel;
+
+  return DATA.filter(d => {
+    if (thn !== 'ALL' && d.tahun !== thn) return false;
+    if (bln !== 'ALL' && String(d.bulan) !== String(bln)) return false;
+    if (KAT_FILTER !== 'ALL' && d.kategori !== KAT_FILTER) return false;
+    if (targetUnit && !d.unit.includes(targetUnit)) return false;
+    return true;
+  });
+}
+
+function hitungRekapBeban(rows) {
+  const map = {};
+  URUTAN_BEBAN.forEach(kode => {
+    map[kode] = {
+      kode,
+      nama: BEBAN[kode],
+      w1: 0, w2: 0, w3: 0, w4: 0, w5: 0,
+      total: 0
+    };
+  });
+  rows.forEach(r => {
+    if (!r.beban || !map[r.beban]) return;
+    map[r.beban].w1 += r.w1;
+    map[r.beban].w2 += r.w2;
+    map[r.beban].w3 += r.w3;
+    map[r.beban].w4 += r.w4;
+    map[r.beban].w5 += r.w5;
+    map[r.beban].total += r.total;
+  });
+  return URUTAN_BEBAN.map(k => map[k]);
+}
+
+function hitungTop10Unit(rows) {
+  const mapU = new Map();
+  rows.forEach(r => {
+    if (!r.unit) return;
+    mapU.set(r.unit, (mapU.get(r.unit) || 0) + r.total);
+  });
+  return [...mapU.entries()]
+    .map(([unit, total]) => ({ unit, total }))
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 10);
+}
+
+function renderHasil() {
+  updateBannerPeriode();
+  const rows = getFilteredData();
+  const rekap = hitungRekapBeban(rows);
+  const top10 = hitungTop10Unit(rows);
+  const totalActual = rekap.reduce((acc, x) => acc + x.total, 0);
+  const maxUnitVal = top10.length ? top10[0].total : 1;
+
+  const bln = document.getElementById('bulanFilter').value;
+  const totalPlan = bln !== 'ALL'
+    ? (PLAN_M[Number(bln)] || 0)
+    : Object.values(PLAN_M).reduce((a, b) => a + b, 0);
+
+  const selisih = totalActual - totalPlan;
+  const container = document.getElementById('hasil');
+  const panelLog = document.getElementById('panelLog');
+  panelLog.style.display = (TAB_AKTIF === 'LOG') ? 'block' : 'none';
+
+  if (TAB_AKTIF === 'BEBAN') {
+    container.innerHTML = `
+      <div class="card">
+        <h2>TOTAL PER BEBAN & WEEK (W1–W5)</h2>
+        <small>FILTER AKTIF: ${rows.length} BARIS DATA</small>
+        <table>
+          <thead>
+            <tr>
+              <th>KODE</th>
+              <th>NAMA BEBAN</th>
+              <th class="w1">W1</th>
+              <th class="w1">W2</th>
+              <th class="w1">W3</th>
+              <th class="w1">W4</th>
+              <th class="w1">W5</th>
+              <th class="act">TOTAL ACTUAL</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rekap.map(x => `
+              <tr>
+                <td>${x.kode}</td>
+                <td>${x.nama}</td>
+                <td>${formatRupiah(x.w1)}</td>
+                <td>${formatRupiah(x.w2)}</td>
+                <td>${formatRupiah(x.w3)}</td>
+                <td>${formatRupiah(x.w4)}</td>
+                <td>${formatRupiah(x.w5)}</td>
+                <td class="act"><b>${formatRupiah(x.total)}</b></td>
+              </tr>
+            `).join('')}
+            <tr class="tot-row">
+              <td colspan="2">GRAND TOTAL</td>
+              <td>${formatRupiah(rekap.reduce((a,b)=>a+b.w1,0))}</td>
+              <td>${formatRupiah(rekap.reduce((a,b)=>a+b.w2,0))}</td>
+              <td>${formatRupiah(rekap.reduce((a,b)=>a+b.w3,0))}</td>
+              <td>${formatRupiah(rekap.reduce((a,b)=>a+b.w4,0))}</td>
+              <td>${formatRupiah(rekap.reduce((a,b)=>a+b.w5,0))}</td>
+              <td>${formatRupiah(totalActual)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>`;
+    return;
+  }
+
+  if (TAB_AKTIF === 'TAHUNAN') {
+    container.innerHTML = `
+      <div class="card">
+        <h2>REKAP 12 BULAN (PLAN VS ACTUAL)</h2>
+        <small>RINGKASAN PER BULAN JANUARI – DESEMBER</small>
+        <table class="rekap">
+          <thead>
+            <tr>
+              <th>BULAN</th>
+              <th class="plan">PLAN</th>
+              <th class="act">ACTUAL</th>
+              <th>VARIANS (ACT - PLAN)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${BULAN_NAMES.map((namaBln, idx) => {
+              const bNum = idx + 1;
+              const actBln = rows.filter(r => r.bulan === bNum).reduce((a, b) => a + b.total, 0);
+              const plnBln = PLAN_M[bNum] || 0;
+              const diff = actBln - plnBln;
+              const cls = diff > 0 ? 'over' : 'under';
+              return `
+                <tr>
+                  <td><b>${bNum} — ${namaBln}</b></td>
+                  <td class="plan">${formatRupiah(plnBln)}</td>
+                  <td class="act">${formatRupiah(actBln)}</td>
+                  <td class="${cls}">${diff > 0 ? '+' : ''}${formatRupiah(diff)}</td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>`;
+    return;
+  }
+
+  if (TAB_AKTIF === 'UNIT') {
+    const mapUnitFull = new Map();
+    rows.forEach(r => {
+      if (!r.unit) return;
+      mapUnitFull.set(r.unit, (mapUnitFull.get(r.unit) || 0) + r.total);
+    });
+    const listU = [...mapUnitFull.entries()].sort((a, b) => b[1] - a[1]);
+    container.innerHTML = `
+      <div class="card">
+        <h2>DETAIL PER UNIT (KOB)</h2>
+        <small>TOTAL ${listU.length} UNIT TERDETEKSI</small>
+        <table class="top10-u">
+          <thead>
+            <tr>
+              <th>NO</th>
+              <th>NO LAMBUNG / UNIT</th>
+              <th class="act">TOTAL COST</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${listU.map(([u, tot], i) => `
+              <tr>
+                <td>${i + 1}</td>
+                <td><span class="unit-link" onclick="pilihUnitDariTabel('${u}')">${u}</span></td>
+                <td class="act"><b>${formatRupiah(tot)}</b></td>
+              </tr>
+            `).join('') || `<tr><td colspan="3">TIDAK ADA DATA UNIT</td></tr>`}
+          </tbody>
+        </table>
+      </div>`;
+    return;
+  }
+
+  if (TAB_AKTIF === 'LOG') {
+    container.innerHTML = `
+      <div class="card">
+        <h2>LOG SINKRONISASI DATA</h2>
+        <small>TOTAL DATA TERMUAT: ${DATA.length} BARIS (KOB+KSB)</small>
+      </div>`;
+    return;
+  }
+
+  // Default: OVERVIEW & TOP 10 UNIT
+  container.innerHTML = `
+    <div class="card">
+      <h2>RINGKASAN COST (ACTUAL VS PLAN)</h2>
+      <small>BARIS DATA TERFILTER: ${rows.length}</small>
+      <div class="big">Rp ${formatRupiah(totalActual)}</div>
+      <div class="row">
+        <div class="mini"><span>TOTAL ACTUAL</span><b>Rp ${formatRupiah(totalActual)}</b></div>
+        <div class="mini"><span>TOTAL PLAN</span><b>Rp ${formatRupiah(totalPlan)}</b></div>
+        <div class="mini"><span>SELISIH (ACT - PLAN)</span><b class="${selisih > 0 ? 'over' : 'under'}">${selisih > 0 ? '+' : ''}${formatRupiah(selisih)}</b></div>
+      </div>
+    </div>
+
+    <div class="card-dark">
+      <b style="color:var(--gold);text-transform:uppercase">TOP 10 UNIT (NO LAMBUNG) — KOB</b>
+      ${top10.length ? top10.map((item, idx) => {
+        const pct = Math.max(2, Math.round((item.total / maxUnitVal) * 100));
+        return `
+          <div class="bar-row">
+            <div class="bar-meta">
+              <span>#${idx + 1} • ${item.unit}</span>
+              <span>Rp ${formatRupiah(item.total)}</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill-act" style="width:${pct}%"></div>
+            </div>
+          </div>`;
+      }).join('') : `<div style="color:var(--muted);margin-top:8px;font-size:12px">Belum ada data unit untuk filter saat ini.</div>`}
+    </div>`;
+}
+
+function setTab(tab) {
+  TAB_AKTIF = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const el = document.getElementById('tab-' + tab.toLowerCase());
+  if (el) el.classList.add('active');
+  renderHasil();
+}
+
+function resetKeOverview() {
+  SCOPE_MODE = 'MTD';
+  KAT_FILTER = 'ALL';
+  document.querySelectorAll('[id^="katBtn-"]').forEach(b => b.classList.remove('active'));
+  const allBtn = document.getElementById('katBtn-ALL');
+  if (allBtn) allBtn.classList.add('active');
+  document.getElementById('katBadge').textContent = 'ALL';
+  document.getElementById('noUnit').value = '';
+  document.getElementById('selectUnit').value = '';
+  setTab('OVERVIEW');
+}
+
+function setScope(mode) {
+  SCOPE_MODE = mode;
+  document.getElementById('btnScopeYTD').classList.toggle('active', mode === 'ALL');
+  document.getElementById('btnScopeMTD').classList.toggle('active', mode === 'MTD');
+  if (mode === 'ALL') {
+    document.getElementById('bulanFilter').value = 'ALL';
+    syncBulanGrid();
+  }
+  renderHasil();
+}
+
+function setKategoriFilter(kat) {
+  KAT_FILTER = kat;
+  document.querySelectorAll('[id^="katBtn-"]').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('katBtn-' + kat);
+  if (btn) btn.classList.add('active');
+  document.getElementById('katBadge').textContent = kat;
+  renderHasil();
+}
+
+function onFilterBerubah() {
+  renderHasil();
+}
+
+function pilihUnitDariDropdown() {
+  const val = document.getElementById('selectUnit').value;
+  document.getElementById('noUnit').value = val;
+  renderHasil();
+}
+
+function pilihUnitDariTabel(u) {
+  document.getElementById('selectUnit').value = u;
+  document.getElementById('noUnit').value = u;
+  setTab('OVERVIEW');
+}
+
+function autoCari() {
+  clearTimeout(timerCari);
+  timerCari = setTimeout(() => {
+    const typed = (document.getElementById('noUnit').value || '').trim().toUpperCase();
+    const sel = document.getElementById('selectUnit');
+    if ([...sel.options].some(o => o.value === typed)) {
+      sel.value = typed;
+    } else if (!typed) {
+      sel.value = '';
+    }
+    renderHasil();
+  }, 150);
+}
+
+function tampilUnitMode(mode) {
+  UNIT_MODE = mode;
+  setTab('BEBAN');
+}
+
+function exportToExcel() {
+  const table = document.querySelector('#hasil table');
+  if (!table) {
+    alert('Buka tab tabel (seperti Total per Beban atau Rekap 12 Bulan) lalu klik Export Excel.');
+    return;
+  }
+  const html = `<html><head><meta charset="UTF-8"></head><body>${table.outerHTML}</body></html>`;
+  const blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `COST_DASHBOARD_${TAB_AKTIF}.xls`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportToPDF() {
+  window.print();
+}
+
+async function loadSemua() {
+  const statusEl = document.getElementById('liveStatus');
+  const pillKOB = document.getElementById('pillKOB');
+  const pillUnit = document.getElementById('pillUnit');
+  const pillPlan = document.getElementById('pillPlan');
+
+  statusEl.textContent = '⏳ MENGHUBUNGKAN...';
+  statusEl.className = 'pill pill-live';
+
+  try {
+    const [rawKOB, rawKSB, rawPLAN] = await Promise.all([
+      fetchSheetRows(GID_KOB, 'KOB'),
+      fetchSheetRows(GID_KSB, 'KSB'),
+      fetchSheetRows(GID_PLAN, 'PLAN')
+    ]);
+
+    const normKOB = rawKOB.map(r => normalisasiRecord(r, 'KOB'));
+    const normKSB = rawKSB.map(r => normalisasiRecord(r, 'KSB'));
+
+    DATA_KOBKSB = [...normKOB, ...normKSB];
+    DATA = DATA_KOBKSB.filter(d => d.total !== 0 || d.unit || d.beban);
+
+    const totalPlanVal = prosesPlan(rawPLAN);
+    const unikUnit = new Set(DATA.map(d => d.unit).filter(Boolean)).size;
+
+    pillKOB.textContent = `KOB+KSB: ${DATA.length}`;
+    pillUnit.textContent = `UNIT KOB: ${unikUnit}`;
+    pillPlan.textContent = `PLAN: ${formatRupiah(totalPlanVal)}`;
+
+    isiDropdownTahunDanUnit();
+    renderBulanGrid();
+    renderHasil();
+
+    statusEl.textContent = '🟢 LIVE TERSINKRON';
+    statusEl.className = 'pill pill-live';
+    addLog(`Sinkronisasi selesai: ${DATA.length} baris KOB+KSB, ${unikUnit} unit.`);
+  } catch (err) {
+    statusEl.textContent = '🔴 GAGAL SINKRON';
+    statusEl.className = 'pill';
+    addLog(`ERROR: ${err.message}`);
+    renderBulanGrid();
+    renderHasil();
+  }
+}
+
+// Inisialisasi awal saat halaman dibuka
+renderBulanGrid();
+loadSemua();
+</script>
