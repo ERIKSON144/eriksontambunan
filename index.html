@@ -3,10 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CEK COST - VERSI FIX-27 (KOB + KSB + PLAN)</title>
+<title>CEK COST - VERSI FIX-28 (EXPORT EXCEL/PDF + FOKUS BULAN)</title>
 <style>
   body{font-family:Arial,sans-serif;background:#0f172a;color:#e2e8f0;padding:14px;margin:0}
-  h1{font-size:20px;margin:0} p{font-size:13px;color:#94a3b8}
+  .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+  .topbar-left{flex:1;min-width:250px}
+  .topbar-right{display:flex;gap:8px;align-items:center}
+  .btn-export{padding:10px 14px;border:0;border-radius:8px;font-weight:700;cursor:pointer;font-size:12px;flex:0 1 auto;white-space:nowrap}
+  .b-excel{background:#16a34a;color:#fff}
+  .b-excel:hover{background:#15803d}
+  .b-pdf{background:#dc2626;color:#fff}
+  .b-pdf:hover{background:#b91c1c}
+  h1{font-size:20px;margin:0} p{font-size:13px;color:#94a3b8;margin:4px 0 0 0}
   .box{background:#1e293b;padding:14px;border-radius:12px;margin:12px 0}
   input{width:100%;padding:14px;font-size:18px;font-weight:700;text-align:center;border-radius:10px;border:0;box-sizing:border-box;text-transform:uppercase}
   input.link{width:100%;padding:10px;font-size:11px;text-align:left;text-transform:none;background:#0f172a;color:#86efac;border:1px solid #334155;border-radius:8px}
@@ -35,12 +43,32 @@
   .over{color:#dc2626;font-weight:700} .under{color:#16a34a;font-weight:700}
   .sch{background:#dcfce7} .unsch{background:#fee2e2}
   .klik{cursor:pointer} .klik:hover{background:#fef9c3}
+
+  /* Pengaturan rapi saat Export to PDF / Print */
+  @media print {
+    @page { size: landscape; margin: 8mm; }
+    body { background: #fff !important; color: #000 !important; padding: 0 !important; }
+    .no-print { display: none !important; }
+    .card { box-shadow: none !important; border: 1px solid #94a3b8 !important; page-break-inside: avoid; margin-top: 8px; padding: 8px; overflow: visible !important; }
+    table { min-width: 100% !important; font-size: 9px !important; }
+    th, td { padding: 4px 3px !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
 </style>
 </head>
 <body>
-<h1>CEK COST — VERSI FIX-27</h1>
-<p>FIX-27: Langsung tarik & gabungkan KOB + KSB + PLAN + MAINTP dari Google Spreadsheet Anda per Cost Element.</p>
-<div class="box">
+
+<div class="topbar">
+  <div class="topbar-left">
+    <h1>CEK COST — VERSI FIX-28</h1>
+    <p>FIX-28: Export Excel & PDF di kanan atas, tampilan fokus per bulan saat filter bulan dipilih, serta akurasi data KOB + KSB.</p>
+  </div>
+  <div class="topbar-right no-print">
+    <button class="btn-export b-excel" onclick="exportToExcel()">📥 EXPORT EXCEL</button>
+    <button class="btn-export b-pdf" onclick="exportToPDF()">📄 EXPORT PDF</button>
+  </div>
+</div>
+
+<div class="box no-print">
   <b>🔴 LIVE — KOB + KSB (Gabung Otomatis) + PLAN + MAINTP</b><br>
   <span style="font-size:11px;color:#86efac" id="liveStatus">⏳ Menghubungkan...</span><br><br>
   <input class="link" id="pubUrl" value="https://docs.google.com/spreadsheets/d/e/2PACX-1vSzPobcXwlsYr_GvPOd4MlOC_Lqk7hxRvV8I3oNKd0WG4d33RaqtbfM_f2rz8brIveW9m7LJv3cFoBn/pubhtml">
@@ -50,11 +78,12 @@
   <div id="infoPlan" style="font-size:12px;margin-top:4px;color:#facc15"></div>
   <div id="debugKOB" style="font-size:11px;margin-top:6px;color:#fff;background:#000;padding:8px;border-radius:6px;white-space:pre-wrap"></div>
 </div>
-<div class="box">
+
+<div class="box no-print">
   <b>📅 FILTER — TAHUN + BULAN</b><br>
   <select class="tahun" id="tahunFilter" onchange="tampilTotalBeban()"><option value="ALL">SEMUA TAHUN</option></select>
   <select class="bulan" id="bulanFilter" onchange="tampilTotalBeban()">
-    <option value="ALL">SEMUA BULAN — TOTAL TAHUNAN = Bulan 1 + Bulan 2 + ...</option>
+    <option value="ALL">SEMUA BULAN — TAMPILKAN REKAP 12 BULAN PENUH</option>
     <option value="1">BULAN 1 — JANUARI saja</option>
     <option value="2">BULAN 2 — FEBRUARI saja</option>
     <option value="3">BULAN 3 — MARET saja</option>
@@ -69,7 +98,7 @@
     <option value="12">BULAN 12 — DESEMBER saja</option>
   </select>
   <br><br>
-  <button class="b-beban" onclick="tampilTotalBeban()">📊 TOTAL PER BEBAN — Plan vs Act per Bulan bersebelahan</button>
+  <button class="b-beban" onclick="tampilTotalBeban()">📊 TOTAL PER BEBAN — Plan vs Act</button>
   <div style="font-size:11px;color:#94a3b8;margin:8px 0;text-align:center">— ATAU —</div>
   <input id="noUnit" placeholder="KETIK NO UNIT: CP038 / DT7169 / HT81136 (dari MAINTP)" list="listUnit" oninput="autoCari()" autocomplete="off">
   <datalist id="listUnit"></datalist>
@@ -85,6 +114,7 @@
     <button class="b-month" onclick="tampil('MONTHLY')">MONTHLY</button>
   </div>
 </div>
+
 <div id="hasil"></div>
 
 <script>
@@ -94,7 +124,6 @@ const BEBAN={"51010501":"B. Pemk Sparepart","51010502":"B. Pemk Ban & Velg","510
 const URUTAN_BEBAN=["51010501","51010502","51010503","51010504","51010505","51010506","51010802","51010803","51010804","51010409","51010401","51010807","51010806","51010404"];
 const ALLOWED = new Set(URUTAN_BEBAN);
 
-// GID asli dari Google Spreadsheet Anda:
 const GID_MAINTP = "1539168799";
 const GID_KOB    = "674475942";
 const GID_KSB    = "236236235";
@@ -104,14 +133,18 @@ const BULAN_NAMES=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agu
 const BULAN_SHORT=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 
 function cariTanggalDiBaris(arr){
-  for(let v of arr){ let s=String(v||'').trim(); if(/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) return s; if(/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) return s; }
-  for(let v of arr){ let s=String(v||'').trim(); if(s.includes('/') && /\d{4}/.test(s)) return s; }
+  for(let v of arr){
+    let s=String(v||'').trim();
+    if(/^\d{1,2}[\/\.\-]\d{1,2}[\/\.\-]\d{4}$/.test(s)) return s;
+    if(/^\d{4}[\/\.\-]\d{1,2}[\/\.\-]\d{1,2}$/.test(s)) return s;
+  }
+  for(let v of arr){ let s=String(v||'').trim(); if((s.includes('/')||s.includes('.')) && /\d{4}/.test(s)) return s; }
   return "";
 }
 function tahunDariTanggal(str){
   if(!str) return ""; let s=String(str).trim();
-  let m=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(m) return m[3];
-  let m2=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/); if(m2) return m2[1];
+  let m=s.match(/(\d{1,2})[\/\.\-](\d{1,2})[\/\.\-](\d{4})/); if(m) return m[3];
+  let m2=s.match(/(\d{4})[\/\.\-](\d{1,2})[\/\.\-](\d{1,2})/); if(m2) return m2[1];
   let d=new Date(s); if(!isNaN(d) && d.getFullYear()>2000 && d.getFullYear()<2100) return String(d.getFullYear());
   return "";
 }
@@ -128,7 +161,7 @@ function parseBulanTeks(val){
     'JUN':6,'JUNI':6,'JUNE':6,
     'JUL':7,'JULI':7,'JULY':7,
     'AGU':8,'AGUSTUS':8,'AUG':8,'AUGUST':8,
-    'SEP':9,'SEPTEMBER':9,
+    'SEP':9,'SEPTEMBER':9,'SEPT':9,
     'OKT':10,'OKTOBER':10,'OCT':10,'OCTOBER':10,
     'NOV':11,'NOVEMBER':11,
     'DES':12,'DESEMBER':12,'DEC':12,'DECEMBER':12
@@ -138,6 +171,10 @@ function parseBulanTeks(val){
 }
 function bulanDariTanggal(str, formatIndo=false){
   if(!str) return 0; let s=String(str).trim();
+  // Format SAP titik: DD.MM.YYYY
+  let mDot=s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+  if(mDot) return parseInt(mDot[2]);
+  // Format slash: MM/DD/YYYY atau DD/MM/YYYY
   let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   if(m){
     let p1=parseInt(m[1]), p2=parseInt(m[2]);
@@ -145,7 +182,7 @@ function bulanDariTanggal(str, formatIndo=false){
     if(p2>12 && p1<=12) return p1;
     return formatIndo ? p2 : p1;
   }
-  let m2=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/); if(m2) return parseInt(m2[2]);
+  let m2=s.match(/(\d{4})[\/\.\-](\d{1,2})[\/\.\-](\d{1,2})/); if(m2) return parseInt(m2[2]);
   let d=new Date(s); if(!isNaN(d)) return d.getMonth()+1;
   return 0;
 }
@@ -236,7 +273,7 @@ async function loadSemua(){
     }
 
     isiDropdownTahun();
-    document.getElementById('liveStatus').innerHTML='🟢 LIVE — KOB + KSB + PLAN terhubung. VERSI FIX-27';
+    document.getElementById('liveStatus').innerHTML='🟢 LIVE — KOB + KSB + PLAN terhubung. VERSI FIX-28';
     tampilTotalBeban();
   }catch(e){ document.getElementById('liveStatus').innerHTML='❌ Gagal: '+e.message; }
 }
@@ -287,41 +324,55 @@ function autoCari(){ clearTimeout(timerCari); timerCari=setTimeout(()=>{ let u=d
 
 function tampilTotalBeban(){
   let th=document.getElementById('tahunFilter').value; let blnF=document.getElementById('bulanFilter').value;
+  let isSingleBulan = (blnF && blnF !== 'ALL');
   let listTotal = filterTahunBulan(DATA_KOBKSB); let listMAINTP = filterTahunBulan(DATA);
   let pakaiMAINTP = listTotal.length===0; let totalAll = pakaiMAINTP ? hitung(listMAINTP) : hitung(listTotal);
   let {pMonthly, pWeek} = planUntukFilter(); let totalPlan = Object.keys(pMonthly).reduce((a,k)=>a+(pMonthly[k]||0),0);
-  let labelTahun = (th && th!=='ALL') ? 'TAHUN '+th : 'SEMUA TAHUN'; let labelBulan = (blnF && blnF!=='ALL') ? 'BULAN '+blnF+' ('+BULAN_NAMES[parseInt(blnF)-1].toUpperCase()+')' : 'SEMUA BULAN (Bulan 1+2+3+...)'; let labelPeriode = labelTahun+' — '+labelBulan;
+  let labelTahun = (th && th!=='ALL') ? 'TAHUN '+th : 'SEMUA TAHUN'; let labelBulan = isSingleBulan ? 'BULAN '+blnF+' ('+BULAN_NAMES[parseInt(blnF)-1].toUpperCase()+')' : 'SEMUA BULAN (Bulan 1+2+3+...)'; let labelPeriode = labelTahun+' — '+labelBulan;
   let perBeban={}; (pakaiMAINTP?listMAINTP:listTotal).forEach(d=>{ let k=d.costCenter; if(!perBeban[k]) perBeban[k]={costCenter:k,nama:d.bebanNama,list:[]}; perBeban[k].list.push(d); });
   Object.keys(pMonthly).forEach(k=>{ if(!ALLOWED.has(k)) return; if(!perBeban[k]) perBeban[k]={costCenter:k,nama:BEBAN[k]||('Beban '+k),list:[]}; });
   let keys=Object.keys(perBeban).filter(k=>ALLOWED.has(k)).sort((a,b)=>{ let ia=URUTAN_BEBAN.indexOf(a); let ib=URUTAN_BEBAN.indexOf(b); if(ia===-1) ia=99; if(ib===-1) ib=99; if(ia!==ib) return ia-ib; return hitung(perBeban[b].list).cost-hitung(perBeban[a].list).cost; });
   let selisihTotal=totalAll.cost-totalPlan; let pctTotal=totalPlan>0?(totalAll.cost/totalPlan*100).toFixed(1):'0';
+
+  // Ringkasan Kartu Utama
   let h=`<div class="card"><h2>TOTAL — ${labelPeriode} — DARI ${pakaiMAINTP?'MAINTP SEMENTARA (KOB+KSB 0 baris)':'GABUNGAN KOB + KSB'}</h2><small>${listTotal.length} baris KOB+KSB (${labelPeriode}) • MAINTP ${listMAINTP.length} baris</small><div class="row"><div class="mini"><b style="color:#a21caf">Rp ${fmt(totalAll.cost)}</b><span>TOTAL AKTUAL (${labelPeriode})</span></div><div class="mini"><b style="color:#854d0e">Rp ${fmt(totalPlan)}</b><span>TOTAL PLAN (${labelPeriode})</span></div><div class="mini"><b class="${selisihTotal>0?'over':'under'}">${selisihTotal>0?'+':''}Rp ${fmt(selisihTotal)}</b><span>SELISIH</span></div><div class="mini"><b>${pctTotal}%</b><span>% TERHADAP PLAN</span></div></div></div>`;
-  let labelPlanCol = blnF==='ALL' ? 'PLAN 1 TAHUN (Bulan 1+2+...)' : 'PLAN '+BULAN_NAMES[parseInt(blnF)-1].toUpperCase();
+
+  // Tabel 1 — Selalu tampil (langsung fokus pada bulan yang dipilih)
+  let labelPlanCol = !isSingleBulan ? 'PLAN 1 TAHUN (Bulan 1+2+...)' : 'PLAN '+BULAN_NAMES[parseInt(blnF)-1].toUpperCase();
   h+=`<div class="card"><b>Tabel 1 — TOTAL COST ${labelPeriode} vs PLAN (KOB + KSB):</b><table style="min-width:700px"><tr><th>COST ELEMENT</th><th>BEBAN BIAYA</th><th>TOTAL COST (${labelPeriode})</th><th class="plan">${labelPlanCol}</th><th>SELISIH</th></tr>`;
   keys.forEach(k=>{ let b=perBeban[k]; let tt=hitung(b.list); let plan=pMonthly[k]||0; let sel=tt.cost-plan; h+=`<tr><td><b>${b.costCenter}</b></td><td>${b.nama}</td><td><b>${fmt(tt.cost)}</b></td><td class="plan"><b>${fmt(plan)}</b></td><td class="${sel>0?'over':(sel<0?'under':'')}"><b>${sel>0?'+':''}${fmt(sel)}</b></td></tr>`; });
   h+=`<tr><td colspan="2"><b>TOTAL (${labelPeriode})</b></td><td><b>${fmt(totalAll.cost)}</b></td><td class="plan"><b>${fmt(totalPlan)}</b></td><td><b class="${selisihTotal>0?'over':'under'}">${selisihTotal>0?'+':''}${fmt(selisihTotal)}</b></td></tr></table></div>`;
-  let listForRekap = pakaiMAINTP?DATA:DATA_KOBKSB; let listForRekapTahun = listForRekap.filter(d=> th==='ALL'||String(d.tahun)===String(th));
-  h+=`<div class="card"><b>Tabel Rekap — TOTAL per BULAN — Plan | Act bersebelahan — ${labelTahun}:</b><table class="rekap" style="min-width:2200px"><tr><th>BULAN</th>${BULAN_NAMES.map((bn,i)=>`<th class="plan">Plan ${BULAN_SHORT[i]}</th><th class="act">Act ${BULAN_SHORT[i]}</th>`).join('')}<th>TOTAL PLAN TAHUN</th><th>TOTAL ACT TAHUN</th><th>SELISIH TAHUN</th></tr>`;
-  h+=`<tr><td><b>TOTAL SEMUA BEBAN</b></td>`;
-  let totPlanTahunRekap=0, totActTahunRekap=0;
-  for(let bln=1;bln<=12;bln++){ let lst=listForRekapTahun.filter(d=>d.bulan===bln); let act=hitung(lst).cost; let plan=0; URUTAN_BEBAN.forEach(k=>{ plan+=(PLAN_M[bln]||{})[k]||0; }); totPlanTahunRekap+=plan; totActTahunRekap+=act; let isSel=(blnF!=='ALL'&&parseInt(blnF)===bln); h+=`<td class="plan" style="${isSel?'background:#fef9c3':''}"><b>${plan?fmt(plan):'-'}</b></td><td class="act" style="${isSel?'background:#fef9c3':''}"><b>${act?fmt(act):'-'}</b></td>`; }
-  let selRekap=totActTahunRekap-totPlanTahunRekap;
-  h+=`<td class="plan"><b>${fmt(totPlanTahunRekap)}</b></td><td class="act"><b>${fmt(totActTahunRekap)}</b></td><td class="${selRekap>0?'over':'under'}"><b>${selRekap>0?'+':''}${fmt(selRekap)}</b></td></tr></table><small>Hijau = Plan, Biru = Act (KOB+KSB). FIX-27</small></div>`;
-  h+=`<div class="card"><b>Tabel Tahunan — PER BEBAN — Plan | Act bersebelahan — ${labelTahun} — dari ${pakaiMAINTP?'MAINTP':'KOB + KSB'}:</b><small style="display:block;margin:4px 0">Hijau = Plan, Biru = Act. Plan Januari | Act Januari | Plan Februari | Act Februari | ...</small><table class="tahunan"><tr><th>COST ELEMENT</th><th>BEBAN BIAYA</th>${BULAN_NAMES.map((bn,i)=>`<th class="plan">Plan ${bn}</th><th class="act">Act ${bn}</th>`).join('')}<th>TOTAL PLAN TAHUN</th><th>TOTAL ACT TAHUN</th><th>SELISIH (Act - Plan)</th><th>% TERHADAP PLAN</th></tr>`;
-  keys.forEach(k=>{ let b=perBeban[k]; let totPlanK=0, totActK=0; h+=`<tr><td><b>${b.costCenter}</b></td><td>${b.nama}</td>`;
-    for(let bln=1;bln<=12;bln++){ let lst=(pakaiMAINTP?DATA:DATA_KOBKSB).filter(d=>d.costCenter===k && (th==='ALL'||String(d.tahun)===String(th)) && d.bulan===bln); let act=hitung(lst).cost; let plan=(PLAN_M[bln]||{})[k]||0; totPlanK+=plan; totActK+=act; let isSel=(blnF!=='ALL'&&parseInt(blnF)===bln); let selB=act-plan; h+=`<td class="plan" style="${isSel?'background:#fef9c3':''}">${plan?fmt(plan):'-'}</td><td class="act" style="${isSel?'background:#fef9c3':''};${selB>0?'color:#dc2626;font-weight:700':''}">${act?fmt(act):'-'}</td>`; }
-    let selK=totActK-totPlanK; let pctK=totPlanK>0?(totActK/totPlanK*100).toFixed(1):'0';
-    h+=`<td class="plan"><b>${fmt(totPlanK)}</b></td><td class="act"><b>${fmt(totActK)}</b></td><td class="${selK>0?'over':'under'}"><b>${selK>0?'+':''}${fmt(selK)}</b></td><td><b>${pctK}%</b></td></tr>`; });
-  h+=`<tr><td colspan="2"><b>TOTAL ${labelTahun}</b></td>`;
-  let grandPlan=0, grandAct=0;
-  for(let bln=1;bln<=12;bln++){ let lst=listForRekapTahun.filter(d=>d.bulan===bln); let act=hitung(lst).cost; let plan=0; URUTAN_BEBAN.forEach(k=>{ plan+=(PLAN_M[bln]||{})[k]||0; }); grandPlan+=plan; grandAct+=act; h+=`<td class="plan"><b>${fmt(plan)}</b></td><td class="act"><b>${fmt(act)}</b></td>`; }
-  let grandSel=grandAct-grandPlan; let grandPct=grandPlan>0?(grandAct/grandPlan*100).toFixed(1):'0';
-  h+=`<td class="plan"><b>${fmt(grandPlan)}</b></td><td class="act"><b>${fmt(grandAct)}</b></td><td class="${grandSel>0?'over':'under'}"><b>${grandSel>0?'+':''}${fmt(grandSel)}</b></td><td><b>${grandPct}%</b></td></tr></table><small>Scroll ke kanan untuk lihat Feb, Mar, dst. FIX-27</small></div>`;
+
+  // Tabel Rekap & Tahunan 12 Bulan HANYA tampil jika memilih "SEMUA BULAN" agar tampilan rapi saat memilih 1 bulan saja (misal Februari)
+  if(!isSingleBulan){
+    let listForRekap = pakaiMAINTP?DATA:DATA_KOBKSB; let listForRekapTahun = listForRekap.filter(d=> th==='ALL'||String(d.tahun)===String(th));
+    h+=`<div class="card"><b>Tabel Rekap — TOTAL per BULAN — Plan | Act bersebelahan — ${labelTahun}:</b><table class="rekap" style="min-width:2200px"><tr><th>BULAN</th>${BULAN_NAMES.map((bn,i)=>`<th class="plan">Plan ${BULAN_SHORT[i]}</th><th class="act">Act ${BULAN_SHORT[i]}</th>`).join('')}<th>TOTAL PLAN TAHUN</th><th>TOTAL ACT TAHUN</th><th>SELISIH TAHUN</th></tr>`;
+    h+=`<tr><td><b>TOTAL SEMUA BEBAN</b></td>`;
+    let totPlanTahunRekap=0, totActTahunRekap=0;
+    for(let bln=1;bln<=12;bln++){ let lst=listForRekapTahun.filter(d=>d.bulan===bln); let act=hitung(lst).cost; let plan=0; URUTAN_BEBAN.forEach(k=>{ plan+=(PLAN_M[bln]||{})[k]||0; }); totPlanTahunRekap+=plan; totActTahunRekap+=act; h+=`<td class="plan"><b>${plan?fmt(plan):'-'}</b></td><td class="act"><b>${act?fmt(act):'-'}</b></td>`; }
+    let selRekap=totActTahunRekap-totPlanTahunRekap;
+    h+=`<td class="plan"><b>${fmt(totPlanTahunRekap)}</b></td><td class="act"><b>${fmt(totActTahunRekap)}</b></td><td class="${selRekap>0?'over':'under'}"><b>${selRekap>0?'+':''}${fmt(selRekap)}</b></td></tr></table><small>Hijau = Plan, Biru = Act (KOB+KSB). FIX-28</small></div>`;
+
+    h+=`<div class="card"><b>Tabel Tahunan — PER BEBAN — Plan | Act bersebelahan — ${labelTahun} — dari ${pakaiMAINTP?'MAINTP':'KOB + KSB'}:</b><small style="display:block;margin:4px 0">Hijau = Plan, Biru = Act. Plan Januari | Act Januari | Plan Februari | Act Februari | ...</small><table class="tahunan"><tr><th>COST ELEMENT</th><th>BEBAN BIAYA</th>${BULAN_NAMES.map((bn,i)=>`<th class="plan">Plan ${bn}</th><th class="act">Act ${bn}</th>`).join('')}<th>TOTAL PLAN TAHUN</th><th>TOTAL ACT TAHUN</th><th>SELISIH (Act - Plan)</th><th>% TERHADAP PLAN</th></tr>`;
+    keys.forEach(k=>{ let b=perBeban[k]; let totPlanK=0, totActK=0; h+=`<tr><td><b>${b.costCenter}</b></td><td>${b.nama}</td>`;
+      for(let bln=1;bln<=12;bln++){ let lst=(pakaiMAINTP?DATA:DATA_KOBKSB).filter(d=>d.costCenter===k && (th==='ALL'||String(d.tahun)===String(th)) && d.bulan===bln); let act=hitung(lst).cost; let plan=(PLAN_M[bln]||{})[k]||0; totPlanK+=plan; totActK+=act; let selB=act-plan; h+=`<td class="plan">${plan?fmt(plan):'-'}</td><td class="act" style="${selB>0?'color:#dc2626;font-weight:700':''}">${act?fmt(act):'-'}</td>`; }
+      let selK=totActK-totPlanK; let pctK=totPlanK>0?(totActK/totPlanK*100).toFixed(1):'0';
+      h+=`<td class="plan"><b>${fmt(totPlanK)}</b></td><td class="act"><b>${fmt(totActK)}</b></td><td class="${selK>0?'over':'under'}"><b>${selK>0?'+':''}${fmt(selK)}</b></td><td><b>${pctK}%</b></td></tr>`; });
+    h+=`<tr><td colspan="2"><b>TOTAL ${labelTahun}</b></td>`;
+    let grandPlan=0, grandAct=0;
+    for(let bln=1;bln<=12;bln++){ let lst=listForRekapTahun.filter(d=>d.bulan===bln); let act=hitung(lst).cost; let plan=0; URUTAN_BEBAN.forEach(k=>{ plan+=(PLAN_M[bln]||{})[k]||0; }); grandPlan+=plan; grandAct+=act; h+=`<td class="plan"><b>${fmt(plan)}</b></td><td class="act"><b>${fmt(act)}</b></td>`; }
+    let grandSel=grandAct-grandPlan; let grandPct=grandPlan>0?(grandAct/grandPlan*100).toFixed(1):'0';
+    h+=`<td class="plan"><b>${fmt(grandPlan)}</b></td><td class="act"><b>${fmt(grandAct)}</b></td><td class="${grandSel>0?'over':'under'}"><b>${grandSel>0?'+':''}${fmt(grandSel)}</b></td><td><b>${grandPct}%</b></td></tr></table><small>Scroll ke kanan untuk lihat Feb, Mar, dst. FIX-28</small></div>`;
+  }
+
+  // Tabel 2 — PER WEEK (selalu tampil sesuai bulan yang dipilih)
   let listForWeek = pakaiMAINTP?listMAINTP:listTotal;
   h+=`<div class="card"><b>Tabel 2 — PER WEEK (${labelPeriode}):</b><table><tr><th>COST ELEMENT</th><th>BEBAN BIAYA</th><th class="w1">w1</th><th class="pw1">plan week 1</th><th class="sel">selisih</th><th class="w1">w2</th><th class="pw1">plan week 2</th><th class="sel">selisih</th><th class="w1">w3</th><th class="pw1">plan week 3</th><th class="sel">selisih</th><th class="w1">w4</th><th class="pw1">plan week 4</th><th class="sel">selisih</th><th class="w1">w5</th><th class="pw1">plan week 5</th><th class="sel">selisih</th><th>TOTAL COST</th><th class="plan">PLAN</th><th>SELISIH</th></tr>`;
   keys.forEach(k=>{ let b=perBeban[k]; let tt=hitung(b.list); let plan=pMonthly[k]||0; let sel=tt.cost-plan; h+=`<tr><td><b>${b.costCenter}</b></td><td>${b.nama}</td>`; for(let w=1;w<=5;w++){ let wk='Week '+w; let aktual=hitung(b.list.filter(d=>d.week===wk)).cost; let pW=(pWeek[k]||{})[w]||0; let selW=aktual-pW; h+=`<td><b>${fmt(aktual)}</b></td><td class="plan">${fmt(pW)}</td><td class="${selW>0?'over':(selW<0?'under':'')}"><b>${selW>0?'+':''}${fmt(selW)}</b></td>`; } h+=`<td><b>${fmt(tt.cost)}</b></td><td class="plan"><b>${fmt(plan)}</b></td><td class="${sel>0?'over':(sel<0?'under':'')}"><b>${sel>0?'+':''}${fmt(sel)}</b></td></tr>`; });
   h+=`<tr><td colspan="2"><b>TOTAL</b></td>`; for(let w=1;w<=5;w++){ let wk='Week '+w; let aktual=hitung(listForWeek.filter(d=>d.week===wk)).cost; let pWTotal=0; keys.forEach(k=>{ pWTotal+=(pWeek[k]||{})[w]||0; }); let selW=aktual-pWTotal; h+=`<td><b>${fmt(aktual)}</b></td><td class="plan"><b>${fmt(pWTotal)}</b></td><td class="${selW>0?'over':(selW<0?'under':'')}"><b>${selW>0?'+':''}${fmt(selW)}</b></td>`; } h+=`<td><b>${fmt(totalAll.cost)}</b></td><td class="plan"><b>${fmt(totalPlan)}</b></td><td><b class="${selisihTotal>0?'over':'under'}">${selisihTotal>0?'+':''}${fmt(selisihTotal)}</b></td></tr></table></div>`;
-  if(DATA.length>0){
+
+  // Top 10 hanya tampil jika SEMUA BULAN dipilih
+  if(!isSingleBulan && DATA.length>0){
     let listTopTahun = DATA.filter(d=> th==='ALL'||String(d.tahun)===String(th));
     let perUnit={}; listTopTahun.forEach(d=>{ if(!perUnit[d.lambung]) perUnit[d.lambung]={lambung:d.lambung,cluster:d.cluster,model:d.model,list:[]}; perUnit[d.lambung].list.push(d); });
     let arrUnsch=Object.values(perUnit).map(u=>{ let unsch=hitung(u.list.filter(d=>d.kategori==='UNSCHEDULE')); let sch=hitung(u.list.filter(d=>d.kategori==='SCHEDULE')); let tot=hitung(u.list); let b1=hitung(u.list.filter(d=>d.bulan===1)).cost; let b2=hitung(u.list.filter(d=>d.bulan===2)).cost; let b3=hitung(u.list.filter(d=>d.bulan===3)).cost; return {...u,unsch:unsch.cost,sch:sch.cost,tot:tot.cost,pctUnsch:tot.cost>0?(unsch.cost/tot.cost*100).toFixed(1):'0',b1,b2,b3}; });
@@ -338,6 +389,54 @@ function tampilTotalBeban(){
 }
 
 function tampil(mode){ let unit=document.getElementById('noUnit').value.trim().toUpperCase(); if(DATA.length===0) return; if(!unit) return; let th=document.getElementById('tahunFilter').value; let blnF=document.getElementById('bulanFilter').value; let listAll=DATA.filter(d=>d.lambung.toUpperCase()===unit && (th==='ALL'||String(d.tahun)===String(th)) && (blnF==='ALL'||String(d.bulan)===String(blnF))); if(listAll.length===0){ document.getElementById('hasil').innerHTML=`<div class="card"><b>Unit ${unit} tidak ketemu di MAINTP untuk ${th} / Bulan ${blnF}.</b></div>`; return; } let list=FILTER_COST==='ALL'?listAll:listAll.filter(d=>d.costCenter===FILTER_COST); let info=listAll[0]; let judul="",filtered=[]; if(mode==='ALL'){ judul='SEMUA (MAINTP SAJA)'; filtered=list; } if(mode==='SCHEDULE'){ judul='SCHEDULE SAJA'; filtered=list.filter(d=>d.kategori==='SCHEDULE'); } if(mode==='UNSCHEDULE'){ judul='UNSCHEDULE SAJA'; filtered=list.filter(d=>d.kategori==='UNSCHEDULE'); } if(mode.startsWith('W')){ let w='Week '+mode.slice(1); judul=w.toUpperCase(); filtered=list.filter(d=>d.week===w); } if(mode==='MONTHLY'){ judul='MONTHLY'; filtered=list; } let t=hitung(filtered); let tSch=hitung(list.filter(d=>d.kategori==='SCHEDULE')); let tUnsch=hitung(list.filter(d=>d.kategori==='UNSCHEDULE')); let h=`<div class="card"><small>${info.cluster} • ${info.model} • MAINTP saja • Tahun: ${th} • Bulan: ${blnF}</small><h2>${unit} — ${judul}</h2><div class="big">Rp ${fmt(t.cost)}</div><div class="row"><div class="mini"><b>Rp ${fmt2(t.cpu)}</b><span>COST / UNIT</span></div><div class="mini"><b>${fmt(t.qty)}</b><span>TOTAL QTY</span></div><div class="mini"><b>${filtered.length}</b><span>JUMLAH BARIS</span></div></div></div>`; h+=`<div class="card"><b>Perbandingan:</b><table style="min-width:500px"><tr><th>KETEGORI</th><th>TOTAL COST</th><th>TOTAL QTY</th><th>COST / UNIT</th></tr><tr class="sch"><td><b>SCHEDULE</b></td><td>${fmt(tSch.cost)}</td><td>${fmt(tSch.qty)}</td><td><b>Rp ${fmt2(tSch.cpu)}</b></td></tr><tr class="unsch"><td><b>UNSCHEDULE</b></td><td>${fmt(tUnsch.cost)}</td><td>${fmt(tUnsch.qty)}</td><td><b>Rp ${fmt2(tUnsch.cpu)}</b></td></tr></table></div>`; let perBeban={}; listAll.forEach(d=>{ let k=d.costCenter||'LAINNYA'; if(!ALLOWED.has(k)) return; if(!perBeban[k]) perBeban[k]={costCenter:k,nama:d.bebanNama,list:[]}; perBeban[k].list.push(d); }); let keys=Object.keys(perBeban).filter(k=>ALLOWED.has(k)).sort((a,b)=>hitung(perBeban[b].list).cost-hitung(perBeban[a].list).cost); let totalCostAll=hitung(listAll).cost||1; h+=`<div class="card"><b>Per Beban Biaya unit ini (MAINTP saja):</b><table style="min-width:600px"><tr><th>COST CENTER</th><th>BEBAN BIAYA</th><th>TOTAL COST</th><th class="plan">PLAN</th><th>SELISIH</th><th>%</th></tr>`; keys.forEach(k=>{ let b=perBeban[k]; let tt=hitung(b.list); let plan=0; let blnList = blnF==='ALL' ? [1,2,3,4,5,6,7,8,9,10,11,12] : [parseInt(blnF)]; blnList.forEach(bb=>{ plan+=(PLAN_M[bb]||{})[k]||0; }); let sel=tt.cost-plan; let pct=(tt.cost/totalCostAll*100).toFixed(1); h+=`<tr><td><b>${b.costCenter}</b></td><td>${b.nama}</td><td>${fmt(tt.cost)}</td><td class="plan">${plan?fmt(plan):'-'}</td><td class="${sel>0?'over':(sel<0?'under':'')}">${sel>0?'+':''}${fmt(sel)}</td><td>${pct}%</td></tr>`; }); h+=`</table></div>`; document.getElementById('hasil').innerHTML=h; }
+
+// Fungsi Export ke Excel (.xls)
+function exportToExcel(){
+  let hasilEl = document.getElementById('hasil');
+  if(!hasilEl || !hasilEl.innerHTML.trim()){
+    alert('Belum ada data tabel untuk di-export.');
+    return;
+  }
+  let th = document.getElementById('tahunFilter').value;
+  let bln = document.getElementById('bulanFilter').value;
+  let namaFile = `CEK_COST_${th}_${bln==='ALL'?'ALL_BULAN':'BULAN_'+bln}.xls`;
+
+  let htmlExcel = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+    <head><meta charset="UTF-8">
+    <style>
+      table { border-collapse: collapse; margin-bottom: 20px; }
+      th, td { border: 1px solid #000; padding: 5px; font-family: Arial; font-size: 11px; }
+      th { background-color: #1F4E78; color: #ffffff; font-weight: bold; }
+      .plan { background-color: #e2efd9; }
+      .act { background-color: #ddebf7; }
+      .over { color: #dc2626; font-weight: bold; }
+      .under { color: #16a34a; font-weight: bold; }
+    </style>
+    </head>
+    <body>${hasilEl.innerHTML}</body>
+    </html>`;
+
+  let blob = new Blob([htmlExcel], { type: 'application/vnd.ms-excel' });
+  let url = URL.createObjectURL(blob);
+  let a = document.createElement('a');
+  a.href = url;
+  a.download = namaFile;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// Fungsi Export ke PDF (Landscape Print Dialog)
+function exportToPDF(){
+  let hasilEl = document.getElementById('hasil');
+  if(!hasilEl || !hasilEl.innerHTML.trim()){
+    alert('Belum ada data tabel untuk di-export.');
+    return;
+  }
+  window.print();
+}
 </script>
 </body>
 </html>
