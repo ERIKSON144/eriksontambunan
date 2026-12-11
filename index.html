@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>REVIEW COST - FIX-53 + MATERIAL</title>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>REVIEW COST - FIX-54 + MATERIAL EXPORT</title>
 <style>
 *{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f1f5f9;color:#0f172a;padding:10px;margin:0}
 h1{margin:0;font-size:28px}h1 span{color:#f59e0b}
@@ -43,7 +43,7 @@ function lolosDevService(dev){return dev>=-50;}
 function setView(v){VIEW_AKTIF=v;document.querySelectorAll('.bar-green button[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));render();}
 function setPIT(p){PIT_AKTIF=p;document.querySelectorAll('.bar-blue button[data-pit]').forEach(b=>b.classList.toggle('active',b.dataset.pit===p));render();}
 function setPeriode(p){PERIODE_AKTIF=p;document.querySelectorAll('.bar-yellow button[data-per]').forEach(b=>b.classList.toggle('active',b.dataset.per===p));if(p==='YEARLY'){document.getElementById('bulanFilter').value='ALL';document.getElementById('tglFilter').value='';}if(p==='MONTHLY'){document.getElementById('tglFilter').value='';}render();}
-function resetAll(){UNIT_AKTIF='';UNIT_TERPILIH='';SVC_FILTER={};SVC_SORT={col:'',dir:''};document.getElementById('noUnit').value='';document.getElementById('selectUnit').value='';document.getElementById('hasilMaterial').innerHTML='';render();}
+function resetAll(){UNIT_AKTIF='';UNIT_TERPILIH='';SVC_FILTER={};SVC_SORT={col:'',dir:''};window.MATERIAL_TERAKHIR=null;document.getElementById('noUnit').value='';document.getElementById('selectUnit').value='';document.getElementById('hasilMaterial').innerHTML='';render();}
 function deteksiKategori(k,r){k=String(k||'').toUpperCase();r=String(r||'').toUpperCase();if(k.includes('COMM')||r.includes('COMMISSIONING'))return 'COMMISSIONING';if(k.includes('UNSCH')||r.includes('UNSCHEDULE'))return 'UNSCHEDULE';if(/\bSCHEDULE\b/.test(k)||/\bSCHEDULE\b/.test(r))return 'SCHEDULE';return 'UNSCHEDULE';}
 function cariTanggalDiBaris(a){for(let v of a){let s=String(v||'').trim();if(/^\d{1,2}[\/\.\-]\d{1,2}[\/\.\-]\d{4}$/.test(s))return s;if(/^\d{4}[\/\.\-]\d{1,2}[\/\.\-]\d{1,2}$/.test(s))return s;}return "";}
 function tahunDariTanggal(s){if(!s)return "";let m=String(s).match(/(\d{1,2})[\/\.\-](\d{1,2})[\/\.\-](\d{4})/);if(m)return m[3];let m2=String(s).match(/(\d{4})[\/\.\-](\d{1,2})[\/\.\-](\d{1,2})/);if(m2)return m2[1];return "";}
@@ -100,22 +100,16 @@ function simpanService(rows){
 }
 function simpanApl(rows){
   APL_MAP={};let modelCur='';let cnt=0;let cntModel=0;
-  // Struktur APL: A=MODEL, B=NO, C=Material, D=Desc, E=Part No, F=INITIAL, G=PS1, H=PS2, I=PS3, J=PS4, K=PS4 G, L=BIN LOC
   for(let r=0;r<rows.length;r++){
     let c=rows[r];if(!c||c.length<6)continue;
     let a=String(c[0]||'').trim().toUpperCase();
     let b=String(c[1]||'').trim().toUpperCase();
-    // Header baris: B=NO, skip
     if(b==='NO')continue;
-    // Kalau A ada isi model baru, misal XE1250, CMT 106, U190-PACE
     if(a && a!=='MODEL' && !/^\d+$/.test(a)){
-      // Model bisa di A, atau di baris header model sendiri
-      // Kalau B numeric, berarti baris ini juga data, model = A
       if(/^\d+$/.test(b)){
         modelCur=a;
         if(!APL_MAP[modelCur]){APL_MAP[modelCur]=[];cntModel++;}
       } else {
-        // Baris judul model aja, misal A=CMT 106, B kosong
         modelCur=a;
         if(!APL_MAP[modelCur]){APL_MAP[modelCur]=[];cntModel++;}
         continue;
@@ -127,7 +121,6 @@ function simpanApl(rows){
     let desc=String(c[3]||'').trim().toUpperCase();
     let partNo=String(c[4]||'').trim();
     if(!mat && !desc && !partNo)continue;
-    // Skip baris yang desc-nya RACOR? RACOR tetap kita simpan tapi nanti di-filter kalau TYPE PS RACOR, di SERVICE RACOR sudah dibuang jadi ga kepake
     APL_MAP[modelCur].push({no:parseInt(b),material:mat,desc:desc,partNo:partNo,initial:toNum(c[5]),ps1:toNum(c[6]),ps2:toNum(c[7]),ps3:toNum(c[8]),ps4:toNum(c[9]),ps4g:toNum(c[10]),binLoc:String(c[11]||'').trim()});
     cnt++;
   }
@@ -137,7 +130,6 @@ function cariModelApl(model){
   if(!model)return null;
   let m=String(model).trim().toUpperCase();
   if(APL_MAP[m])return m;
-  // Cari mirip: misal SERVICE model U190-PACE, APL model U190 PACE / U190-PACE / U190PACE
   let norm=s=>s.replace(/[^A-Z0-9]/g,'');
   let nNorm=norm(m);
   for(let k in APL_MAP){if(norm(k)===nNorm)return k;}
@@ -160,22 +152,37 @@ function lihatMaterial(unit){
   let d=DATA_SERVICE.find(x=>x.unit===unit);
   if(!d){document.getElementById('hasilMaterial').innerHTML=`<div class="card" style="border:2px solid #dc2626"><b>Unit ${unit} tidak ketemu di SERVICE (DEV -50 ke atas, tanpa RACOR).</b></div>`;return;}
   let keyModel=cariModelApl(d.model);
-  if(!keyModel){document.getElementById('hasilMaterial').innerHTML=`<div class="card" style="border:2px solid #facc15"><h2>PERMINTAAN BARANG — ${d.unit} — MODEL ${d.model} — ${d.typePs}</h2><b>MODEL ${d.model} belum ada di APL SERVICE (gid ${GID_APL}).</b><br><small>Model yang ada di APL: ${Object.keys(APL_MAP).join(', ')||'-'}<br>Cek di Sheet apl service, pastikan MODEL-nya ditulis sama persis, misal U190-PACE.</small></div>`;document.getElementById('hasilMaterial').scrollIntoView({behavior:'smooth'});return;}
+  if(!keyModel){document.getElementById('hasilMaterial').innerHTML=`<div class="card" style="border:2px solid #facc15"><h2>PERMINTAAN BARANG — ${d.unit} — MODEL ${d.model} — ${d.typePs}</h2><b>MODEL ${d.model} belum ada di APL SERVICE (gid ${GID_APL}).</b><br><small>Model yang ada di APL: ${Object.keys(APL_MAP).join(', ')||'-'}</small></div>`;document.getElementById('hasilMaterial').scrollIntoView({behavior:'smooth'});return;}
   let list=APL_MAP[keyModel].map(it=>({no:it.no,material:it.material,desc:it.desc,partNo:it.partNo,qty:qtyUntukPs(it,d.typePs),binLoc:it.binLoc})).filter(x=>x.qty>0);
   let total=list.reduce((a,b)=>a+b.qty,0);
+  window.MATERIAL_TERAKHIR={unit:d.unit,model:d.model,aplModel:keyModel,typePs:d.typePs,dev:d.dev,date:d.date,ewh:d.ewh,intv:d.intv,hmNow:d.hmNow,smu:d.smu,nextDate:d.nextDate,nextSmu:d.nextSmu,pit:d.pit,list:list,total:total};
   let h=`<div class="card" style="border:3px solid #16a34a"><h2>📦 PERMINTAAN BARANG — UNIT ${d.unit} — MODEL ${d.model} (APL: ${keyModel}) — ${d.typePs} — DEV ${d.dev}</h2><small>DATE ${d.date} | EWH ${d.ewh} | INTV ${d.intv} | HM NOW ${d.hmNow} | SMU ${d.smu} | NEXT DATE ${d.nextDate} | NEXT SMU ${d.nextSmu} | PIT ${d.pit||'-'} | ${list.length} ITEM | TOTAL ${total} PCS</small><table class="mat-tbl"><tr><th>NO</th><th>KODE MATERIAL</th><th>NAMA PART</th><th>PART NO.</th><th>QTY (${d.typePs})</th><th>BIN LOC</th></tr>`;
   list.forEach(x=>{h+=`<tr><td>${x.no}</td><td><b>${x.material}</b></td><td style="text-align:left">${x.desc}</td><td>${x.partNo}</td><td><b>${x.qty} PCS</b></td><td>${x.binLoc}</td></tr>`;});
-  h+=`<tr style="background:#dcfce7"><td colspan="4"><b>TOTAL PERMINTAAN ${d.typePs}</b></td><td><b>${total} PCS</b></td><td></td></tr></table><small>Contoh: UNIT XE1250 PS1 -> BOTOL SAMPLE 1 PCS, FUEL FILTER MAIN 2 PCS, RACOR 1 PCS, OIL FILTER EGO 2 PCS, dst. QTY diambil dari kolom ${d.typePs} di APL SERVICE sesuai MODEL.</small><div style="margin-top:8px;display:flex;gap:8px"><button class="btn" style="background:#16a34a;color:#fff" onclick="exportMaterialExcel('${d.unit}')">EXPORT MATERIAL EXCEL</button><button class="btn" style="background:#f1f5f9" onclick="document.getElementById('hasilMaterial').innerHTML=''">TUTUP</button></div></div>`;
+  h+=`<tr style="background:#dcfce7"><td colspan="4"><b>TOTAL PERMINTAAN ${d.typePs}</b></td><td><b>${total} PCS</b></td><td></td></tr></table><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" style="background:#16a34a;color:#fff" onclick="exportMaterialExcel()">📗 EXPORT MATERIAL EXCEL (TABEL INI AJA)</button><button class="btn" style="background:#dc2626;color:#fff" onclick="exportMaterialPDF()">📕 EXPORT MATERIAL PDF (TABEL INI AJA)</button><button class="btn" style="background:#f1f5f9" onclick="document.getElementById('hasilMaterial').innerHTML='';window.MATERIAL_TERAKHIR=null">TUTUP</button></div></div>`;
   document.getElementById('hasilMaterial').innerHTML=h;
   document.getElementById('hasilMaterial').scrollIntoView({behavior:'smooth'});
 }
-function exportMaterialExcel(unit){
-  let el=document.getElementById('hasilMaterial');
-  if(!el||!el.innerHTML.trim())return;
-  let html=`<html><head><meta charset="UTF-8"><style>table{border-collapse:collapse}th,td{border:1px solid #000;padding:5px;font-size:11px}</style></head><body>${el.innerHTML}</body></html>`;
-  let blob=new Blob([html],{type:'application/vnd.ms-excel'});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download=`MATERIAL_${unit}.xls`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+function htmlMaterialBersih(){
+  let m=window.MATERIAL_TERAKHIR;
+  if(!m)return '';
+  let rows=m.list.map(x=>`<tr><td>${x.no}</td><td>${x.material}</td><td style="text-align:left">${x.desc}</td><td>${x.partNo}</td><td><b>${x.qty} PCS</b></td><td>${x.binLoc}</td></tr>`).join('');
+  return `<html><head><meta charset="UTF-8"><style>body{font-family:Arial}table{border-collapse:collapse;width:100%}th,td{border:1px solid #000;padding:6px;font-size:12px;text-align:center}th{background:#1F4E78;color:#fff}td:nth-child(3){text-align:left}.total{background:#dcfce7;font-weight:800}</style></head><body><h2 style="text-align:center">PERMINTAAN BARANG — UNIT ${m.unit} — MODEL ${m.model} — ${m.typePs} — DEV ${m.dev}</h2><p style="text-align:center;font-size:12px">DATE ${m.date} | EWH ${m.ewh} | INTV ${m.intv} | HM NOW ${m.hmNow} | SMU ${m.smu} | NEXT DATE ${m.nextDate} | NEXT SMU ${m.nextSmu} | PIT ${m.pit||'-'} | ${m.list.length} ITEM | TOTAL ${m.total} PCS</p><table><tr><th>NO</th><th>KODE MATERIAL</th><th>NAMA PART</th><th>PART NO.</th><th>QTY (${m.typePs})</th><th>BIN LOC</th></tr>${rows}<tr class="total"><td colspan="4">TOTAL PERMINTAAN ${m.typePs}</td><td>${m.total} PCS</td><td></td></tr></table><p style="font-size:11px">Dicetak dari REVIEW COST — PLAN SERVICE — ${new Date().toLocaleString('id-ID')}</p></body></html>`;
 }
-async function loadSemua(force=false){let base=baseDariPubhtml(document.getElementById('pubUrl').value.trim());document.getElementById('liveStatus').innerHTML='⏳ MEMUAT...';DATA_KOBKSB=[];DATA=[];PLAN_M={};PLAN_W={};PLAN_STK_DAILY={};PLAN_BLP_DAILY={};PLAN_HRM_DAILY={};DATA_SERVICE=[];SVC_FILTER={};APL_MAP={};try{const [rk,rs,rp,rm,rstk,rblp,rhrm,rsvc,rapl]=await Promise.all([ambilRowsSheet(base,GID_KOB,force),ambilRowsSheet(base,GID_KSB,force),ambilRowsSheet(base,GID_PLAN,force),ambilRowsSheet(base,GID_MAINTP,force),ambilRowsSheet(base,GID_PLAN_STK,force),ambilRowsSheet(base,GID_PLAN_BLP,force),ambilRowsSheet(base,GID_PLAN_HRM,force),ambilRowsSheet(base,GID_SERVICE,force),ambilRowsSheet(base,GID_APL,force)]);if(rm.length)simpanMAINTP(rm);if(rk.length){let h=cariHeaderKOB(rk);if(h)simpanKOBKSB_Parsed(rk,h,'KOB');}if(rs.length){let h=cariHeaderKOB(rs);if(h)simpanKOBKSB_Parsed(rs,h,'KSB');}if(rp.length)simpanPlanDariRows(rp);if(rstk.length){let n=simpanPlanHarian(rstk,PLAN_STK_DAILY);document.getElementById('infoPlan').innerHTML+=` | STK:${n}`;}if(rblp.length){let n=simpanPlanHarian(rblp,PLAN_BLP_DAILY);document.getElementById('infoPlan').innerHTML+=` | BLP:${n}`;}if(rhrm.length){let n=simpanPlanHarian(rhrm,PLAN_HRM_DAILY);document.getElementById('infoPlan').innerHTML+=` | HRM:${n}`;}if(rsvc.length)simpanService(rsvc);else document.getElementById('debugKOB').textContent+=`❌ [SERVICE] rows 0\n`;if(rapl.length)simpanApl(rapl);else document.getElementById('debugKOB').textContent+=`❌ [APL] rows 0 - cek GID 482937646 di pubhtml, pastikan tab apl service di-publish\n`;document.getElementById('infoData').innerHTML=`✅ ${DATA.length} BARIS • ${[...new Set(DATA.map(d=>d.lambung))].length} UNIT`;if(DATA_KOBKSB.length)document.getElementById('infoKOB').innerHTML=`✅ KOB+KSB: ${DATA_KOBKSB.length}`;isiDropdownTahun();isiDropdownUnitOtomatis();document.getElementById('liveStatus').innerHTML='🟢 LIVE';render();}catch(e){document.getElementById('liveStatus').innerHTML='❌ '+e.message;}}
+function exportMaterialExcel(){
+  if(!window.MATERIAL_TERAKHIR){alert('Pilih dulu 1 unit di SERVICE');return;}
+  let m=window.MATERIAL_TERAKHIR;
+  let blob=new Blob([htmlMaterialBersih()],{type:'application/vnd.ms-excel'});
+  let url=URL.createObjectURL(blob);
+  let a=document.createElement('a');a.href=url;a.download=`MATERIAL_${m.unit}_${m.model}_${m.typePs}.xls`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function exportMaterialPDF(){
+  if(!window.MATERIAL_TERAKHIR){alert('Pilih dulu 1 unit di SERVICE');return;}
+  let w=window.open('','_blank');
+  w.document.write(htmlMaterialBersih());
+  w.document.close();
+  setTimeout(()=>{w.print();},300);
+}
+async function loadSemua(force=false){let base=baseDariPubhtml(document.getElementById('pubUrl').value.trim());document.getElementById('liveStatus').innerHTML='⏳ MEMUAT...';DATA_KOBKSB=[];DATA=[];PLAN_M={};PLAN_W={};PLAN_STK_DAILY={};PLAN_BLP_DAILY={};PLAN_HRM_DAILY={};DATA_SERVICE=[];SVC_FILTER={};APL_MAP={};window.MATERIAL_TERAKHIR=null;try{const [rk,rs,rp,rm,rstk,rblp,rhrm,rsvc,rapl]=await Promise.all([ambilRowsSheet(base,GID_KOB,force),ambilRowsSheet(base,GID_KSB,force),ambilRowsSheet(base,GID_PLAN,force),ambilRowsSheet(base,GID_MAINTP,force),ambilRowsSheet(base,GID_PLAN_STK,force),ambilRowsSheet(base,GID_PLAN_BLP,force),ambilRowsSheet(base,GID_PLAN_HRM,force),ambilRowsSheet(base,GID_SERVICE,force),ambilRowsSheet(base,GID_APL,force)]);if(rm.length)simpanMAINTP(rm);if(rk.length){let h=cariHeaderKOB(rk);if(h)simpanKOBKSB_Parsed(rk,h,'KOB');}if(rs.length){let h=cariHeaderKOB(rs);if(h)simpanKOBKSB_Parsed(rs,h,'KSB');}if(rp.length)simpanPlanDariRows(rp);if(rstk.length){let n=simpanPlanHarian(rstk,PLAN_STK_DAILY);document.getElementById('infoPlan').innerHTML+=` | STK:${n}`;}if(rblp.length){let n=simpanPlanHarian(rblp,PLAN_BLP_DAILY);document.getElementById('infoPlan').innerHTML+=` | BLP:${n}`;}if(rhrm.length){let n=simpanPlanHarian(rhrm,PLAN_HRM_DAILY);document.getElementById('infoPlan').innerHTML+=` | HRM:${n}`;}if(rsvc.length)simpanService(rsvc);else document.getElementById('debugKOB').textContent+=`❌ [SERVICE] rows 0\n`;if(rapl.length)simpanApl(rapl);else document.getElementById('debugKOB').textContent+=`❌ [APL] rows 0 - cek GID 482937646, pastikan tab apl service di-publish\n`;document.getElementById('infoData').innerHTML=`✅ ${DATA.length} BARIS • ${[...new Set(DATA.map(d=>d.lambung))].length} UNIT`;if(DATA_KOBKSB.length)document.getElementById('infoKOB').innerHTML=`✅ KOB+KSB: ${DATA_KOBKSB.length}`;isiDropdownTahun();isiDropdownUnitOtomatis();document.getElementById('liveStatus').innerHTML='🟢 LIVE';render();}catch(e){document.getElementById('liveStatus').innerHTML='❌ '+e.message;}}
 function simpanKOBKSB_Parsed(rows,hdr,label){let cnt=0,tot=0;for(let i=hdr.hIdx+1;i<rows.length;i++){let c=rows[i];if(!c||c.length<4)continue;let cc='';let cols=[];if(hdr.idxCE>=0)cols.push(c[hdr.idxCE]);if(hdr.idxCC>=0)cols.push(c[hdr.idxCC]);cols.push(c.join(' '));for(let v of cols){let m=String(v||'').match(/510\d{5}/);if(m){cc=m[0];break;}}if(!cc||!ALLOWED.has(cc))continue;let cost=hdr.idxVal>=0?toNum(c[hdr.idxVal]):0;if(cost===0)continue;let qty=hdr.idxQty>=0?toNum(c[hdr.idxQty]):0;let pd=hdr.idxDate>=0?String(c[hdr.idxDate]||''):cariTanggalDiBaris(c);let th=tahunDariTanggal(pd);let bl=0;if(hdr.idxBulan>=0)bl=parseBulanTeks(c[hdr.idxBulan]);if(!bl||bl<1||bl>12)bl=bulanDariTanggal(pd);let wk='';if(hdr.idxWeek>=0){let mm=String(c[hdr.idxWeek]||'').match(/(\d)/);if(mm)wk='Week '+mm[1];}if(!wk){let d=new Date(pd);if(!isNaN(d)){let w=Math.ceil(d.getDate()/7);if(w>5)w=5;wk='Week '+w;}else wk='Week 1';}let pit='';let section='';if(label==='KOB'){let lamb='';if(hdr.idxLambung>=0)lamb=String(c[hdr.idxLambung]||'').trim().toUpperCase();if((!lamb||lamb==='-'||lamb==='0')&&hdr.idxEquip>=0)lamb=String(c[hdr.idxEquip]||'').trim().toUpperCase();if(lamb&&lamb!=='-'&&lamb!=='0'){let mo=hdr.idxModel>=0?String(c[hdr.idxModel]||'').trim().toUpperCase():'';let cl=hdr.idxCluster>=0?String(c[hdr.idxCluster]||'').trim().toUpperCase():'';let kr=hdr.idxKat>=0?String(c[hdr.idxKat]||'').trim().toUpperCase():'';let kat=deteksiKategori(kr,c.join(' '));let m=MAINTP_MAP[lamb];pit=m?m.pit:'';section=m?m.section:cl;if(!pit){for(let v of c){let s=String(v||'').trim().toUpperCase();if(s==='STK'){pit='STK';break;}if(s==='BLP'){pit='BLP';break;}if(s==='HRM'){pit='HRM';break;}}}DATA.push({pit:pit,section:section,cluster:cl,model:mo,lambung:lamb,kategori:kat,week:wk,cost,qty,costCenter:cc,bebanNama:(BEBAN[cc]||cc).toUpperCase(),sumber:'KOB',tahun:th,bulan:bl,postingDate:pd});}}DATA_KOBKSB.push({pit:pit,lambung:label,kategori:label,week:wk,cost,qty,costCenter:cc,bebanNama:(BEBAN[cc]||cc).toUpperCase(),sumber:label,tahun:th,bulan:bl,postingDate:pd});cnt++;tot+=cost;}document.getElementById('debugKOB').textContent+=`✅ [${label}] ${cnt} | RP ${fmt(tot)}\n`;}
 function isiDropdownUnitOtomatis(){let m=new Map();for(let d of DATA){if(!d.lambung)continue;let o=m.get(d.lambung);if(!o)o={total:0};o.total+=d.cost;m.set(d.lambung,o);}let units=[...m.keys()].sort();document.getElementById('listUnit').innerHTML=units.map(u=>`<option value="${u}">`).join('');let sel=document.getElementById('selectUnit');sel.innerHTML=units.length?`<option value="">-- PILIH UNIT (${units.length}) --</option>`+units.map(u=>`<option value="${u}">${u}</option>`).join(''):`<option value="">⚠️ NO LAMBUNG</option>`;}
 function pilihUnitDariDropdown(){let u=document.getElementById('selectUnit').value.toUpperCase();document.getElementById('noUnit').value=u;UNIT_AKTIF=u;render();}
@@ -200,11 +207,10 @@ function renderService(){
   if(UNIT_AKTIF) list=list.filter(d=>String(d.unit).toUpperCase().includes(UNIT_AKTIF));
   for(let col in SVC_FILTER){let set=SVC_FILTER[col];list=list.filter(d=>set.has(String(d[col]??'')));}
   if(SVC_SORT.col){let c=SVC_SORT.col,dir=SVC_SORT.dir==='asc'?1:-1;list.sort((a,b)=>{let va=a[c],vb=b[c];if(typeof va==='number'&&typeof vb==='number')return (va-vb)*dir;return String(va).localeCompare(String(vb))*dir;});}else list.sort((a,b)=>a.dev-b.dev);
-  // Kalau hasil filter tinggal 1 unit, langsung tampilkan materialnya di bawah
   if(list.length===1){ setTimeout(()=>lihatMaterial(list[0].unit),100); }
-  let h=`<div class="card" style="border:3px solid #facc15;position:relative"><h2>AMBIL DARI MOONITORING SERVICE — PIT ${PIT_AKTIF} ${adaFilterUnit||adaCariUnit?'(FILTER PER UNIT - PIT BIRU DIABAIKAN)':''} — ${PERIODE_AKTIF} (${list.length} UNIT — DEV -50 KE ATAS — TANPA GANTI RACOR)</h2><small style="color:#16a34a;font-weight:700">✅ Klik unit-nya (warna biru) untuk liat permintaan barang sesuai MODEL + TYPE PS. Kalau filter tinggal 1 unit, materialnya langsung muncul di bawah otomatis. Aturan awal: DEV -50 ke atas, RACOR buang.</small><table class="service-tbl"><tr><th style="position:relative">${headerFilterBtn('unit','NO')}</th><th style="position:relative">${headerFilterBtn('model','MODEL')}</th><th style="position:relative">${headerFilterBtn('ewh','EWH')}</th><th style="position:relative">${headerFilterBtn('date','DATE')}</th><th style="position:relative">${headerFilterBtn('intv','INTV. PS')}</th><th style="position:relative">${headerFilterBtn('hmNow','HM NOW')}</th><th style="position:relative">${headerFilterBtn('smu','SMU')}</th><th style="position:relative">${headerFilterBtn('nextDate','NEXT DATE')}</th><th style="position:relative">${headerFilterBtn('nextSmu','SMU')}</th><th style="position:relative">${headerFilterBtn('typePs','TYPE PS')}</th><th style="position:relative">${headerFilterBtn('dev','DEV')}</th></tr>`;
+  let h=`<div class="card" style="border:3px solid #facc15;position:relative"><h2>AMBIL DARI MOONITORING SERVICE — PIT ${PIT_AKTIF} ${adaFilterUnit||adaCariUnit?'(FILTER PER UNIT - PIT BIRU DIABAIKAN)':''} — ${PERIODE_AKTIF} (${list.length} UNIT — DEV -50 KE ATAS — TANPA GANTI RACOR)</h2><small style="color:#16a34a;font-weight:700">✅ Klik unit-nya (warna biru) untuk liat permintaan barang sesuai MODEL + TYPE PS. Kalau filter tinggal 1 unit, materialnya langsung muncul di bawah otomatis.</small><table class="service-tbl"><tr><th style="position:relative">${headerFilterBtn('unit','NO')}</th><th style="position:relative">${headerFilterBtn('model','MODEL')}</th><th style="position:relative">${headerFilterBtn('ewh','EWH')}</th><th style="position:relative">${headerFilterBtn('date','DATE')}</th><th style="position:relative">${headerFilterBtn('intv','INTV. PS')}</th><th style="position:relative">${headerFilterBtn('hmNow','HM NOW')}</th><th style="position:relative">${headerFilterBtn('smu','SMU')}</th><th style="position:relative">${headerFilterBtn('nextDate','NEXT DATE')}</th><th style="position:relative">${headerFilterBtn('nextSmu','SMU')}</th><th style="position:relative">${headerFilterBtn('typePs','TYPE PS')}</th><th style="position:relative">${headerFilterBtn('dev','DEV')}</th></tr>`;
   list.slice(0,300).forEach(d=>{h+=`<tr><td><span class="unit-link" onclick="lihatMaterial('${d.unit}')">📦 ${d.unit}</span></td><td>${d.model}</td><td>${d.ewh}</td><td>${d.date}</td><td>${d.intv}</td><td>${d.hmNow}</td><td>${d.smu}</td><td>${d.nextDate}</td><td>${d.nextSmu}</td><td>${d.typePs}</td><td style="${d.dev<0?'color:#dc2626;font-weight:800':'color:#16a34a;font-weight:800'}">${d.dev}</td></tr>`;});
-  h+=`</table><small>Contoh: Filter ▼ NO -> AC149 aja -> di bawah tabel langsung muncul PERMINTAAN BARANG AC149 sesuai MODEL + PS1. Klik unit lain -> ganti ke material unit itu.</small></div>`;document.getElementById('hasilService').innerHTML=h;
+  h+=`</table><small>Contoh: Filter ▼ NO -> AC149 aja -> di bawah langsung muncul PERMINTAAN BARANG AC149.</small></div>`;document.getElementById('hasilService').innerHTML=h;
 }
 function pilihUnitCepat(u){u=String(u||'').toUpperCase();document.getElementById('selectUnit').value=u;document.getElementById('noUnit').value=u;UNIT_AKTIF=u;setView('REVIEW');window.scrollTo(0,0);}
 function exportToExcel(){let el=VIEW_AKTIF==='SERVICE'?document.getElementById('hasilService'):document.getElementById('hasil');if(!el||!el.innerHTML.trim()){alert('BELUM ADA DATA');return;}let nama=`REVIEW_COST_${VIEW_AKTIF}_${PIT_AKTIF}_${PERIODE_AKTIF}.xls`;let html=`<html><head><meta charset="UTF-8"><style>table{border-collapse:collapse}th,td{border:1px solid #000;padding:5px;font-size:11px}th{background:#1F4E78;color:#fff}</style></head><body>${el.innerHTML}</body></html>`;let blob=new Blob([html],{type:'application/vnd.ms-excel'});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download=nama;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}
