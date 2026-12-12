@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>REVIEW COST - FIX-57 - TAMBAH PLAN BASE SAJA</title>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>REVIEW COST - FIX-60 - PLAN BASE JALUR PUBHTML</title>
 <style>
 *{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f1f5f9;color:#0f172a;padding:10px;margin:0}
 h1{margin:0;font-size:28px}h1 span{color:#f59e0b}
@@ -30,14 +30,14 @@ th,td{border:1px solid #cbd5e1;padding:8px 6px;text-align:center;white-space:now
 .catatan-box div{font-size:12px;white-space:pre-wrap;min-height:18px;border-bottom:1px dashed #cbd5e1;padding:4px 0}
 @media print{.no-print{display:none!important}}
 </style></head><body>
-<div style="background:#fff;border-radius:12px;padding:14px;margin-bottom:10px;display:flex;gap:12px;align-items:center;border-bottom:6px solid #facc15"><div style="font-size:40px">💰</div><div><h1>REVIEW <span>COST</span></h1><p style="margin:0;color:#64748b;font-size:12px;font-weight:700">CEK COST — PLAN BASE + PLAN COST + ACT COST • MHU PROJECT • FIX-57 - TAMBAH PLAN BASE SAJA, ACT COST TIDAK DIUBAH • APL 482937646 | WEEKLY 1253614098 | PLAN BASE 871495259</p><small id="liveStatus" style="color:#16a34a;font-weight:800">⏳ Menghubungkan...</small> <small id="infoData">-</small></div></div>
+<div style="background:#fff;border-radius:12px;padding:14px;margin-bottom:10px;display:flex;gap:12px;align-items:center;border-bottom:6px solid #facc15"><div style="font-size:40px">💰</div><div><h1>REVIEW <span>COST</span></h1><p style="margin:0;color:#64748b;font-size:12px;font-weight:700">CEK COST — PLAN BASE + PLAN COST + ACT COST • MHU PROJECT • FIX-60 - PLAN BASE JALUR PUBHTML • APL 482937646 | WEEKLY 1253614098 | PLAN BASE 871495259</p><small id="liveStatus" style="color:#16a34a;font-weight:800">⏳ Menghubungkan...</small> <small id="infoData">-</small></div></div>
 <div class="bar-green no-print"><button data-view="REVIEW" onclick="setView('REVIEW')">REVIEW COST</button><button data-view="TOP_UNSCH" onclick="setView('TOP_UNSCH')">COST TERTINGGI UNSCHEDULE</button><button data-view="TOP_ALL" onclick="setView('TOP_ALL')">COST TERTINGGI ALL</button><button data-view="SERVICE" onclick="setView('SERVICE')">PLAN SERVICE</button><button onclick="exportToExcel()">EXPORT EXCEL</button><button onclick="exportToPDF()">EXPORT PDF</button></div>
 <div class="bar-blue no-print"><button data-pit="ALL" onclick="setPIT('ALL')">ALL PIT</button><button data-pit="BLP" onclick="setPIT('BLP')">BLP</button><button data-pit="STK" onclick="setPIT('STK')">SENTUK</button><button data-pit="HRM" onclick="setPIT('HRM')">HRM</button></div>
 <div class="bar-yellow no-print"><button data-per="YEARLY" onclick="setPeriode('YEARLY')">YEARLY</button><button data-per="YTD" onclick="setPeriode('YTD')">YEAR TO DATE</button><button data-per="MONTHLY" onclick="setPeriode('MONTHLY')">MONTHLY</button><button data-per="MTD" onclick="setPeriode('MTD')">MONTH TO DATE</button><button data-per="WEEKLY" onclick="setPeriode('WEEKLY')">WEEKLY</button><button data-per="WTD" onclick="setPeriode('WTD')">WEEK TO DATE</button><button data-per="DAILY" onclick="setPeriode('DAILY')">DAILY</button></div>
 <div class="bar-red no-print"><button data-sec="ALL" onclick="setSection('ALL')">ALL</button><button data-sec="A2B" onclick="setSection('A2B')">A2B</button><button data-sec="WHELL" onclick="setSection('WHELL')">WHELL</button><button data-sec="DT" onclick="setSection('DT')">DT</button><button data-sec="SUPPORT" onclick="setSection('SUPPORT')">SUPPORT</button></div>
 <div class="filt no-print"><select id="tahunFilter" onchange="render()"><option value="ALL">SEMUA TAHUN</option></select><select id="bulanFilter" onchange="render()"><option value="ALL">SEMUA BULAN</option><option value="1">JAN</option><option value="2">FEB</option><option value="3">MAR</option><option value="4">APR</option><option value="5">MEI</option><option value="6">JUN</option><option value="7">JUL</option><option value="8">AGU</option><option value="9">SEP</option><option value="10">OKT</option><option value="11">NOV</option><option value="12">DES</option></select><input type="date" id="tglFilter" onchange="render()"><select id="selectUnit" onchange="pilihUnitDariDropdown()"><option value="">-- PILIH UNIT --</option></select><button class="btn" style="background:#0f172a;color:#fff" onclick="resetAll()">🔄 RESET</button><button class="btn" style="background:#bbf7d0" onclick="loadSemua(true)">🔄 SYNC SHEET</button></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px" class="no-print"><span style="background:#fef9c3;padding:7px 12px;border-radius:20px;font-size:12px;font-weight:700" id="pillFilter">VIEW: REVIEW | PIT: ALL | PERIODE: YEARLY</span><span style="background:#fff;padding:7px 12px;border-radius:20px;font-size:12px" id="infoKOB"></span><span style="background:#fff;padding:7px 12px;border-radius:20px;font-size:12px" id="infoPlan"></span><span style="background:#FFF2CC;padding:7px 12px;border-radius:20px;font-size:12px" id="infoBase">PLAN BASE: - BELUM LOAD</span></div>
-<div style="display:none"><input id="pubUrl" value="https://docs.google.com/spreadsheets/d/e/2PACX-1vSzPobcXwlsYr_GvPOd4MlOC_Lqk7hxRvV8I3oNKd0WG4d33RaqtbfM_f2rz8brIveW9m7LJv3cFoBn/pubhtml"><input id="noUnit"><datalist id="listUnit"></datalist><div id="debugKOB" style="font-size:10px;background:#000;color:#fff;padding:6px;white-space:pre-wrap"></div></div>
+<div style="display:block;background:#000;color:#fff;padding:8px"><input id="pubUrl" value="https://docs.google.com/spreadsheets/d/e/2PACX-1vSzPobcXwlsYr_GvPOd4MlOC_Lqk7hxRvV8I3oNKd0WG4d33RaqtbfM_f2rz8brIveW9m7LJv3cFoBn/pubhtml" style="width:80%"><input id="noUnit"><datalist id="listUnit"></datalist><div id="debugKOB" style="font-size:10px;background:#000;color:#fff;padding:6px;white-space:pre-wrap"></div></div>
 <div id="hasil"></div><div id="hasilService"></div><div id="hasilMaterial"></div>
 <script>
 function labelPeriode(p){if(p==='YTD')return 'YEAR TO DATE';if(p==='MTD')return 'MONTH TO DATE';if(p==='WTD')return 'WEEK TO DATE';return p;}
@@ -49,7 +49,6 @@ var DATA=[];var DATA_KOBKSB=[];var DATA_SERVICE=[];var VIEW_AKTIF='REVIEW';var P
 var SVC_FILTER={};var SVC_SORT={col:'',dir:''};
 var PLAN_M={};var PLAN_W={};var CACHE_SHEET={};var MAINTP_MAP={};var PLAN_STK_DAILY={};var PLAN_BLP_DAILY={};var PLAN_HRM_DAILY={};
 var APL_MAP={};var UNIT_TERPILIH='';var WEEKLY_MAP={};
-/* FIX-57: PLAN BASE HANYA TAMBAH, TIDAK PERNAH MENULIS KE PLAN_M / DATA / DATA_KOBKSB */
 var PLAN_BASE_M={};var PLAN_BASE_YEARLY={};var PLAN_BASE_LOADED=false;
 var BEBAN={"51010501":"B. Pemk Sparepart","51010502":"B. Pemk Ban & Velg","51010503":"B. Pemakaian Oli","51010504":"B. Pemk Grease","51010505":"B. Pemk Coolant","51010506":"B. Pemk Consumable","51010802":"Beban Pemeliharaan Mesin","51010803":"Beban Pemeliharaan Alat Berat","51010804":"B. Mobils Kend/Unit","51010409":"B. Lab & Analisa Sampl","51010401":"B. Alat Tulis Kantor","51010807":"B. Tools","51010806":"B. Perltn & Perlengkpn","51010404":"Beban P3K"};
 var URUTAN_BEBAN=["51010501","51010502","51010503","51010504","51010505","51010506","51010802","51010803","51010804","51010409","51010401","51010807","51010806","51010404"];
@@ -91,32 +90,35 @@ var src=PIT_AKTIF==='STK'?PLAN_STK_DAILY:PIT_AKTIF==='BLP'?PLAN_BLP_DAILY:PLAN_H
 function planPerBulan(){var out={};for(var m=1;m<=12;m++){out[m]={};URUTAN_BEBAN.forEach(function(k){out[m][k]=0;});}if(PIT_AKTIF==='ALL'){for(var m2=1;m2<=12;m2++){URUTAN_BEBAN.forEach(function(k){out[m2][k]=(PLAN_M[m2]||{})[k]||0;});}}else{var src2=PIT_AKTIF==='STK'?PLAN_STK_DAILY:PIT_AKTIF==='BLP'?PLAN_BLP_DAILY:PLAN_HRM_DAILY;var th=document.getElementById('tahunFilter').value;for(var tglStr2 in src2){var parts2=tglStr2.split('-').map(Number);var y2=parts2[0],m3=parts2[1];if(th!=='ALL'&&String(y2)!==String(th))continue;for(var k2 in src2[tglStr2]){if(!ALLOWED.has(k2))continue;out[m3][k2]+=src2[tglStr2][k2]||0;}}}return out;}
 function actualPerBulan(){var th=document.getElementById('tahunFilter').value;var out={};for(var m=1;m<=12;m++){out[m]={};URUTAN_BEBAN.forEach(function(k){out[m][k]=0;});}DATA_KOBKSB.forEach(function(d){if(th!=='ALL'&&String(d.tahun)!==String(th))return;if(PIT_AKTIF!=='ALL'&&d.pit!==PIT_AKTIF)return;if(!lolosSection(d.section))return;if(UNIT_AKTIF&&!String(d.lambung||'').toUpperCase().includes(UNIT_AKTIF))return;var m=parseInt(d.bulan||0);if(m<1||m>12)return;if(!ALLOWED.has(d.costCenter))return;out[m][d.costCenter]+=d.cost||0;});return out;}
 function initPlanBase(){PLAN_BASE_M={};PLAN_BASE_YEARLY={};PLAN_BASE_LOADED=false;for(var m=1;m<=12;m++){PLAN_BASE_M[m]={};URUTAN_BEBAN.forEach(function(k){PLAN_BASE_M[m][k]=0;});}URUTAN_BEBAN.forEach(function(k){PLAN_BASE_YEARLY[k]=0;});}
-function ambilRowsPlanBase(){return ambilSheetById(WEEKLY_SHEET_ID,GID_PLANBASE);}
+/* FIX-60: PLAN BASE PAKAI JALUR PUBHTML YANG SAMA KAYAK KOB - BUKAN LAGI GVIZ 1aUek */
+function ambilRowsPlanBase(base){ return ambilRowsSheet(base, GID_PLANBASE, false); }
 function simpanPlanBaseDariRows(rows){
   initPlanBase();
-  var hRow=-1;
+  var hRow=-1;var idxCode=-1,idxYearly=-1,idxJan=-1;
   for(var r=0;r<Math.min(10,rows.length);r++){
     var h=rows[r].map(function(x){return String(x||'').trim().toUpperCase();});
-    var adaCode=false,adaYearly=false;
-    for(var i=0;i<h.length;i++){if(h[i].indexOf('CODE COA')>=0)adaCode=true;if(h[i]==='YEARLY')adaYearly=true;}
-    if(adaCode&&adaYearly){hRow=r;break;}
+    var iTahunan=-1,iJan=-1;
+    for(var i=0;i<h.length;i++){if(h[i]==='TAHUNAN'&&iTahunan<0)iTahunan=i;if((h[i]==='JANUARI'||h[i].indexOf('JANUARI')===0)&&iJan<0)iJan=i;}
+    if(iTahunan>=0&&iJan>=0){hRow=r;idxYearly=iTahunan;idxJan=iJan;break;}
   }
   if(hRow===-1){
     var d0=document.getElementById('debugKOB');
-    if(d0)d0.textContent+='❌ [PLAN BASE] Header CODE COA + YEARLY tidak ketemu - ACT COST TETAP JALAN\n';
+    if(d0)d0.textContent+='❌ [PLAN BASE] Header TAHUNAN + JANUARI tidak ketemu - ACT COST TETAP JALAN\n';
     return;
   }
-  var h2=rows[hRow].map(function(x){return String(x||'').trim().toUpperCase();});
-  var idxCode=-1,idxYearly=-1,idxJan=-1;
-  for(var a=0;a<h2.length;a++){if(h2[a].indexOf('CODE COA')>=0&&idxCode<0)idxCode=a;if(h2[a]==='YEARLY'&&idxYearly<0)idxYearly=a;if((h2[a].indexOf('JANUARI')>=0||h2[a]==='JAN')&&idxJan<0)idxJan=a;}
-  if(idxCode<0)idxCode=2;if(idxYearly<0)idxYearly=4;if(idxJan<0)idxJan=5;
+  for(var rr=hRow;rr<Math.min(hRow+3,rows.length);rr++){
+    var hr=rows[rr].map(function(x){return String(x||'').trim().toUpperCase();});
+    for(var j=0;j<hr.length;j++){if(hr[j]==='COST ELEMENT'){idxCode=j;break;}}
+    if(idxCode>=0)break;
+  }
+  if(idxCode<0)idxCode=0;
   var cnt=0;
   for(var r2=hRow+1;r2<rows.length;r2++){
     var c=rows[r2];if(!c)continue;
-    var isi=c.join(' ').toUpperCase();
-    if(isi.indexOf('TOTAL')>=0 && !String(c[idxCode]||'').match(/510\d{5}/)) continue;
+    var a0=String(c[idxCode]||'').trim().toUpperCase();
+    if(a0==='COST ELEMENT'||a0==='TOTAL'||a0==='')continue;
     var kode='';
-    var mCode=String(c[idxCode]||'').match(/510\d{5}/);
+    var mCode=a0.match(/510\d{5}/);
     if(mCode)kode=mCode[0];
     else{for(var vv=0;vv<c.length;vv++){var mm=String(c[vv]||'').match(/510\d{5}/);if(mm){kode=mm[0];break;}}}
     if(!kode||!ALLOWED.has(kode))continue;
@@ -129,7 +131,7 @@ function simpanPlanBaseDariRows(rows){
   var totY=0;for(var kk in PLAN_BASE_YEARLY)totY+=PLAN_BASE_YEARLY[kk];
   if(cnt>0&&totY>0)PLAN_BASE_LOADED=true;
   var dbg=document.getElementById('debugKOB');
-  if(dbg)dbg.textContent+='✅ [PLAN BASE gid 871495259] '+cnt+' COA | TOTAL YEARLY: '+fmt(totY)+' | 51010501 YEARLY: '+fmt(PLAN_BASE_YEARLY['51010501']||0)+'\n';
+  if(dbg)dbg.textContent+='✅ [PLAN BASE gid 871495259] '+cnt+' COA | TOTAL YEARLY: '+fmt(totY)+' | 51010501 YEARLY: '+fmt(PLAN_BASE_YEARLY['51010501']||0)+' JAN: '+fmt(PLAN_BASE_M[1]['51010501']||0)+'\n';
   var ib=document.getElementById('infoBase');
   if(ib)ib.textContent='PLAN BASE: RP '+fmt(totY)+' | '+cnt+' COA';
   render();
@@ -185,7 +187,7 @@ function loadSemua(force){force=force||false;
     Promise.allSettled([
       ambilRowsAplBaru().then(function(r){ if(r.length) simpanApl(r); }),
       ambilRowsWeekly().then(function(r){ if(r.length) simpanWeekly(r); }),
-      ambilRowsPlanBase().then(function(r){ if(r.length) simpanPlanBaseDariRows(r); else {var d=document.getElementById('debugKOB');if(d)d.textContent+='⚠️ [PLAN BASE gid 871495259] rows 0 - Belum di-Publish? ACT COST TETAP JALAN\n';render();} })
+      ambilRowsPlanBase(base).then(function(r){ if(r.length) simpanPlanBaseDariRows(r); else {var d=document.getElementById('debugKOB');if(d)d.textContent+='❌ [PLAN BASE] rows 0 - Tab plan base belum di-Copy ke Sheet 2PACX / belum di-Publish. ACT COST TETAP JALAN\n';render();} })
     ]).then(function(){document.getElementById('liveStatus').innerHTML='🟢 LIVE - SEMUA SELESAI';render();});
   }).catch(function(e){console.log('Gagal load utama',e);});
 }
@@ -208,7 +210,6 @@ function renderCost(){
   Object.keys(pMonthly).forEach(function(k){if(!perBeban[k])perBeban[k]={costCenter:k,nama:(BEBAN[k]||k).toUpperCase(),list:[]};});
   Object.keys(pBaseMonthly).forEach(function(k){if(!perBeban[k])perBeban[k]={costCenter:k,nama:(BEBAN[k]||k).toUpperCase(),list:[]};});
   var keys=Object.keys(perBeban).filter(function(k){return ALLOWED.has(k);}).sort(function(a,b){return URUTAN_BEBAN.indexOf(a)-URUTAN_BEBAN.indexOf(b);});
-  /* ACT COST TIDAK DIUBAH: totalAll.cost tetap dari DATA_KOBKSB (KOB+KSB), tidak pernah dikurangi / ditambah PLAN BASE */
   var selCost=totalAll.cost-totalPlanCost;
   var selBase=PLAN_BASE_LOADED ? (totalAll.cost-totalPlanBase) : 0;
   var pctCost=totalPlanCost>0?(totalAll.cost/totalPlanCost*100).toFixed(1):'0';
@@ -224,7 +225,6 @@ function renderCost(){
     h+='<div class="card"><b>TABEL 1 — URUTAN: PLAN BASE | PLAN COST | ACTUAL | SELISIH PLAN BASE | SELISIH PLAN COST | ACH PLAN BASE | ACH PLAN COST — ACTUAL TIDAK DIUBAH — SCROLL KE KANAN UNTUK JAN-DES</b><table style="min-width:5200px"><tr><th rowspan="2">COST ELEMENT</th><th rowspan="2">BEBAN BIAYA</th><th class="baseM" rowspan="2">PLAN BASE</th><th class="plan" rowspan="2">PLAN COST</th><th rowspan="2">ACTUAL (ACT COST — TIDAK DIUBAH)</th><th rowspan="2">SELISIH PLAN BASE (ACT-BASE)</th><th rowspan="2">SELISIH PLAN COST (ACT-COST)</th><th rowspan="2">ACH PLAN BASE (%)</th><th rowspan="2">ACH PLAN COST (%)</th>'+headerBulan+'</tr><tr>'+headerBulan2+'</tr>';
     keys.forEach(function(k){
       var b=perBeban[k];var tt=hitung(b.list);
-      /* INI KUNCINYA: act = tt.cost dari KOB+KSB, TIDAK PERNAH DIUBAH OLEH PLAN BASE */
       var act=tt.cost;
       var plCost=pMonthly[k]||0;
       var plBase=PLAN_BASE_LOADED ? (pBaseMonthly[k]||0) : 0;
@@ -260,7 +260,7 @@ function sortSVC(col,dir){SVC_SORT={col:col,dir:dir};tutupSemuaFilterSVC();rende
 function clearFilterSVC(col){delete SVC_FILTER[col];tutupSemuaFilterSVC();renderService();}
 function renderService(){try{var list=[];DATA_SERVICE.forEach(function(d){list.push(d);});var adaFilterUnit=SVC_FILTER['unit']&&SVC_FILTER['unit'].size>0&&SVC_FILTER['unit'].size<DATA_SERVICE.length;var adaCariUnit=UNIT_AKTIF&&UNIT_AKTIF!=='';if(PIT_AKTIF!=='ALL'&&!adaFilterUnit&&!adaCariUnit){list=list.filter(function(d){return !d.pit||d.pit===PIT_AKTIF;});}if(!adaFilterUnit&&!adaCariUnit){list=list.filter(function(d){return lolosSection(d.section);});}if(UNIT_AKTIF)list=list.filter(function(d){return String(d.unit).toUpperCase().includes(UNIT_AKTIF);});for(var col in SVC_FILTER){var set=SVC_FILTER[col];list=list.filter(function(d){return set.has(String(d[col]!=null?d[col]:''));});}if(SVC_SORT.col){var c=SVC_SORT.col,dir=SVC_SORT.dir==='asc'?1:-1;list.sort(function(a,b){var va=a[c],vb=b[c];if(typeof va==='number'&&typeof vb==='number')return (va-vb)*dir;return String(va).localeCompare(String(vb))*dir;});}else list.sort(function(a,b){return a.dev-b.dev;});if(list.length===1){setTimeout(function(){lihatMaterial(list[0].unit);},100);}var h='<div class="card" style="border:3px solid #facc15;position:relative"><h2>AMBIL DARI MOONITORING SERVICE — PIT '+PIT_AKTIF+' — SECTION '+SECTION_AKTIF+' — '+labelPeriode(PERIODE_AKTIF)+' ('+list.length+' UNIT) — KLIK NO UNIT BIRU -> APL + BACKLOG + INSPEKSI + PAP — TIDAK DIUBAH</h2><table class="service-tbl"><tr><th style="position:relative">'+headerFilterBtn('unit','NO')+'</th><th style="position:relative">'+headerFilterBtn('model','MODEL')+'</th><th style="position:relative">'+headerFilterBtn('ewh','EWH')+'</th><th style="position:relative">'+headerFilterBtn('date','DATE')+'</th><th style="position:relative">'+headerFilterBtn('intv','INTV. PS')+'</th><th style="position:relative">'+headerFilterBtn('hmNow','HM NOW')+'</th><th style="position:relative">'+headerFilterBtn('smu','SMU')+'</th><th style="position:relative">'+headerFilterBtn('nextDate','NEXT DATE')+'</th><th style="position:relative">'+headerFilterBtn('nextSmu','SMU')+'</th><th style="position:relative">'+headerFilterBtn('typePs','TYPE PS')+'</th><th style="position:relative">'+headerFilterBtn('dev','DEV')+'</th></tr>';var show=list.slice(0,300);for(var i=0;i<show.length;i++){var d=show[i];h+='<tr><td><span class="unit-link" onclick="lihatMaterial(\''+d.unit+'\')">📦 '+d.unit+'</span></td><td>'+d.model+'</td><td>'+d.ewh+'</td><td>'+d.date+'</td><td>'+d.intv+'</td><td>'+d.hmNow+'</td><td>'+d.smu+'</td><td>'+d.nextDate+'</td><td>'+d.nextSmu+'</td><td>'+d.typePs+'</td><td style="'+(d.dev<0?'color:#dc2626;font-weight:800':'color:#16a34a;font-weight:800')+'">'+d.dev+'</td></tr>';}h+='</table></div>';document.getElementById('hasilService').innerHTML=h;}catch(err){document.getElementById('hasilService').innerHTML='<div class="card" style="border:2px solid red">❌ SERVICE ERROR: '+err.message+'</div>';}}
 function pilihUnitCepat(u){u=String(u||'').toUpperCase();document.getElementById('selectUnit').value=u;document.getElementById('noUnit').value=u;UNIT_AKTIF=u;setView('REVIEW');window.scrollTo(0,0);}
-function exportToExcel(){var el=VIEW_AKTIF==='SERVICE'?document.getElementById('hasilService'):document.getElementById('hasil');if(!el||!el.innerHTML.trim()){alert('BELUM ADA DATA');return;}var nama='REVIEW_COST_FIX-57_'+VIEW_AKTIF+'_'+PIT_AKTIF+'_'+SECTION_AKTIF+'_'+PERIODE_AKTIF+'.xls';var html='<html><head><meta charset="UTF-8"><style>table{border-collapse:collapse}th,td{border:1px solid #000;padding:5px;font-size:11px}th{background:#1F4E78;color:#fff}</style></head><body>'+el.innerHTML+'</body></html>';var blob=new Blob([html],{type:'application/vnd.ms-excel'});var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download=nama;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}
+function exportToExcel(){var el=VIEW_AKTIF==='SERVICE'?document.getElementById('hasilService'):document.getElementById('hasil');if(!el||!el.innerHTML.trim()){alert('BELUM ADA DATA');return;}var nama='REVIEW_COST_FIX-60_'+VIEW_AKTIF+'_'+PIT_AKTIF+'_'+SECTION_AKTIF+'_'+PERIODE_AKTIF+'.xls';var html='<html><head><meta charset="UTF-8"><style>table{border-collapse:collapse}th,td{border:1px solid #000;padding:5px;font-size:11px}th{background:#1F4E78;color:#fff}</style></head><body>'+el.innerHTML+'</body></html>';var blob=new Blob([html],{type:'application/vnd.ms-excel'});var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download=nama;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}
 function exportToPDF(){window.print();}
 window.addEventListener('load', function(){ loadSemua(); setView('REVIEW'); setPIT('ALL'); setSection('ALL'); setPeriode('YEARLY'); });
 </script></body></html>
