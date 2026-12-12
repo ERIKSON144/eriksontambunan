@@ -370,14 +370,14 @@ function hitung(list) {
 function toISODate(s) {
   if (!s) return "";
   var t = String(s).trim();
-  var m = t.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+  var m = t.match(/^(\d{1,2})[\/\.\-](\d{1,2})[\/\.\-](\d{4})/);
   if (m) {
     var p1 = parseInt(m[1]), p2 = parseInt(m[2]);
     var day = p1, mon = p2;
     if (p2 > 12 && p1 <= 12) { mon = p1; day = p2; }
     return m[3] + '-' + String(mon).padStart(2, '0') + '-' + String(day).padStart(2, '0');
   }
-  var m2 = t.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  var m2 = t.match(/^(\d{4})[\/\.\-](\d{1,2})[\/\.\-](\d{1,2})/);
   if (m2) return m2[1] + '-' + String(m2[2]).padStart(2, '0') + '-' + String(m2[3]).padStart(2, '0');
   var d = new Date(t);
   if (!isNaN(d)) return d.toISOString().slice(0, 10);
@@ -596,13 +596,11 @@ function cekDanTampilkanAplUntukUnit(u) {
     document.getElementById('hasilMaterial').innerHTML = '';
     return;
   }
-  // Cari kecocokan persis di DATA_SERVICE terlebih dahulu
   var exactSvc = DATA_SERVICE.find(function(item) { return item.unit === u; });
   if (exactSvc) {
     lihatMaterial(exactSvc.unit, false);
     return;
   }
-  // Jika ketikan sudah >= 4 karakter dan mengerucut ke 1 unit di DATA_SERVICE
   if (u.length >= 4) {
     var matches = DATA_SERVICE.filter(function(item) { return item.unit.includes(u); });
     if (matches.length === 1) {
@@ -622,7 +620,7 @@ function pilihUnitCepat(u) {
 }
 
 // ============================================================================
-// 4. LOGIKA FILTER DATA AKTUAL & PLAN (TIDAK DIUBAH DARI FIX-62 AWAL)
+// 4. LOGIKA FILTER DATA AKTUAL & PLAN (UTUH - TIDAK DIUBAH)
 // ============================================================================
 function filterTahunBulan(list) {
   var th = document.getElementById('tahunFilter').value;
@@ -878,8 +876,8 @@ function ambilRowsSheet(base, gid, force) {
 // Ambil Sheet Eksternal (apl service & PLAN WEEKLY) via CSV + JSONP anti-CORS
 function ambilSheetById(sheetId, gid) {
   var urls = [
-    'https://docs.google.com/spreadsheets/d/' + sheetId + '/gviz/tq?tqx=out:csv&gid=' + gid,
-    'https://docs.google.com/spreadsheets/d/' + sheetId + '/export?format=csv&gid=' + gid
+    'https://docs.google.com/spreadsheets/d/' + sheetId + '/gviz/tq?tqx=out:csv&gid=' + gid + '&t=' + Date.now(),
+    'https://docs.google.com/spreadsheets/d/' + sheetId + '/export?format=csv&gid=' + gid + '&t=' + Date.now()
   ];
 
   function ambilViaJsonp() {
@@ -888,7 +886,7 @@ function ambilSheetById(sheetId, gid) {
       var script = document.createElement('script');
       var timer = setTimeout(function() {
         cleanup();
-        resolve([]);
+        resolve({ rows: [], err: 'Timeout JSONP (cek izin share Anyone with the link)' });
       }, 10000);
 
       function cleanup() {
@@ -900,7 +898,11 @@ function ambilSheetById(sheetId, gid) {
       window[cbName] = function(res) {
         cleanup();
         try {
-          if (!res || !res.table || !res.table.rows) return resolve([]);
+          if (!res || res.status === 'error') {
+            var msg = (res && res.errors && res.errors[0] && res.errors[0].detailed_message) || 'Akses ditolak / private';
+            return resolve({ rows: [], err: msg });
+          }
+          if (!res.table || !res.table.rows) return resolve({ rows: [], err: 'Tabel kosong' });
           var out = [];
           var cols = res.table.cols || [];
           var headerRow = cols.map(function(c) { return (c && c.label) ? String(c.label) : ''; });
@@ -914,26 +916,35 @@ function ambilSheetById(sheetId, gid) {
             });
             out.push(rowArr);
           });
-          resolve(out);
+          resolve({ rows: out, err: '' });
         } catch (e) {
-          resolve([]);
+          resolve({ rows: [], err: e.message });
         }
       };
 
       script.src = 'https://docs.google.com/spreadsheets/d/' + sheetId + '/gviz/tq?tqx=responseHandler:' + cbName + '&gid=' + gid;
-      script.onerror = function() { cleanup(); resolve([]); };
+      script.onerror = function() {
+        cleanup();
+        resolve({ rows: [], err: 'Gagal memuat script gviz (kemungkinan sheet private)' });
+      };
       document.body.appendChild(script);
     });
   }
 
   function coba(i) {
     if (i >= urls.length) return ambilViaJsonp();
-    return fetchTimeout(urls[i], 8000).then(function(r) { return r.text(); }).then(function(t) {
-      if (!t || t.trim().charAt(0) === '<' || t.includes('<!DOCTYPE')) return coba(i + 1);
-      var rows = parseCSV(t);
-      if (rows.length > 2) return rows;
-      return coba(i + 1);
-    }).catch(function() { return coba(i + 1); });
+    return fetchTimeout(urls[i], 8000)
+      .then(function(r) {
+        if (!r.ok) return coba(i + 1);
+        return r.text();
+      })
+      .then(function(t) {
+        if (!t || t.trim().charAt(0) === '<' || t.includes('<!DOCTYPE')) return coba(i + 1);
+        var rows = parseCSV(t);
+        if (rows.length > 2) return { rows: rows, err: '' };
+        return coba(i + 1);
+      })
+      .catch(function() { return coba(i + 1); });
   }
   return coba(0);
 }
@@ -982,11 +993,11 @@ function simpanPlanBaseDariRows(rows) {
     var a0 = String(c[idxCode] || '').trim().toUpperCase();
     if (a0 === 'COST ELEMENT' || a0 === 'TOTAL' || a0 === '') continue;
     var kode = '';
-    var mCode = a0.match(/510\d{5}/);
+    var mCode = a0.replace(/[\.\s]/g, '').match(/510\d{5}/);
     if (mCode) kode = mCode[0];
     else {
       for (var vv = 0; vv < c.length; vv++) {
-        var mm = String(c[vv] || '').match(/510\d{5}/);
+        var mm = String(c[vv] || '').replace(/[\.\s]/g, '').match(/510\d{5}/);
         if (mm) { kode = mm[0]; break; }
       }
     }
@@ -1013,25 +1024,29 @@ function simpanPlanBaseDariRows(rows) {
   render();
 }
 
+// Header parser fleksibel untuk KOB dan SAP KSB (Val.in rep.cur., Val/COArea Crcy, Amount, Cost Element, dll.)
 function cariHeaderKOB(rows) {
-  for (var hIdx = 0; hIdx < Math.min(15, rows.length); hIdx++) {
+  for (var hIdx = 0; hIdx < Math.min(20, rows.length); hIdx++) {
     var h = rows[hIdx].map(function(x) { return String(x || '').trim().toUpperCase(); });
     var hasDate = false, hasVal = false, hasCE = false;
+
     for (var i = 0; i < h.length; i++) {
-      if (h[i].includes('POSTING DATE') || h[i] === 'DATE') hasDate = true;
-      if (h[i] === 'VAL' || h[i].includes('VAL')) hasVal = true;
-      if (h[i].includes('COST ELEMENT')) hasCE = true;
+      if (h[i].includes('DATE') || h[i] === 'TANGGAL' || h[i] === 'TGL') hasDate = true;
+      if (h[i] === 'VAL' || h[i].includes('VAL') || h[i].includes('AMOUNT') || h[i].includes('NILAI') || h[i].includes('TOTAL') || h[i].includes('CRCY') || h[i].includes('CUR.')) hasVal = true;
+      if (h[i].includes('COST ELEMENT') || h[i].includes('COST ELEM') || h[i] === 'ACCOUNT' || h[i] === 'AKUN' || h[i] === 'COA' || h[i] === 'G/L') hasCE = true;
     }
+
     if (hasDate && hasVal && hasCE) {
       var idx = {
         hIdx: hIdx, idxDate: -1, idxVal: -1, idxCE: -1, idxQty: -1, idxWeek: -1,
         idxBulan: -1, idxCC: -1, idxLambung: -1, idxEquip: -1, idxModel: -1,
         idxCluster: -1, idxKat: -1, idxMat: -1, idxDesc: -1
       };
+
       for (var j = 0; j < h.length; j++) {
-        if ((h[j].includes('POSTING DATE') || h[j] === 'DATE') && idx.idxDate < 0) idx.idxDate = j;
-        if ((h[j] === 'VAL' || h[j].indexOf('VAL') === 0) && idx.idxVal < 0) idx.idxVal = j;
-        if (h[j] === 'COST ELEMENT' && idx.idxCE < 0) idx.idxCE = j;
+        if ((h[j].includes('POSTING DATE') || h[j] === 'DATE' || h[j].includes('DATE')) && idx.idxDate < 0) idx.idxDate = j;
+        if ((h[j] === 'VAL' || h[j].indexOf('VAL') === 0 || h[j].includes('VAL.') || h[j].includes('VAL/') || h[j].includes('AMOUNT') || h[j].includes('NILAI')) && idx.idxVal < 0) idx.idxVal = j;
+        if ((h[j].includes('COST ELEMENT') || h[j].includes('COST ELEM') || h[j] === 'ACCOUNT' || h[j] === 'COA') && !h[j].includes('NAME') && !h[j].includes('DESCR') && idx.idxCE < 0) idx.idxCE = j;
         if ((h[j].includes('QUANTITY') || h[j] === 'QTY') && idx.idxQty < 0) idx.idxQty = j;
         if (h[j] === 'WEEK' && idx.idxWeek < 0) idx.idxWeek = j;
         if ((h[j] === 'BULAN' || h[j] === 'MONTH') && idx.idxBulan < 0) idx.idxBulan = j;
@@ -1044,8 +1059,9 @@ function cariHeaderKOB(rows) {
         if ((h[j] === 'MATERIAL' || h[j] === 'MATERIAL NUMBER' || h[j] === 'MATERIAL NO' || h[j] === 'KODE' || h[j] === 'CODE') && idx.idxMat < 0) idx.idxMat = j;
         if ((h[j].includes('DESCRIPTION') || h[j] === 'SHORT TEXT' || h[j] === 'NAME PART' || h[j] === 'NAMA PART' || h[j].includes('MATERIAL DESC')) && idx.idxDesc < 0) idx.idxDesc = j;
       }
-      if (idx.idxVal < 0) { for (var j2 = 0; j2 < h.length; j2++) { if (h[j2].includes('VAL')) { idx.idxVal = j2; break; } } }
-      if (idx.idxCE < 0) { for (var j3 = 0; j3 < h.length; j3++) { if (h[j3].includes('COST ELEMENT')) { idx.idxCE = j3; break; } } }
+
+      if (idx.idxVal < 0) { for (var j2 = 0; j2 < h.length; j2++) { if (h[j2].includes('VAL') || h[j2].includes('TOTAL')) { idx.idxVal = j2; break; } } }
+      if (idx.idxCE < 0) { for (var j3 = 0; j3 < h.length; j3++) { if (h[j3].includes('COST') || h[j3].includes('ELEM')) { idx.idxCE = j3; break; } } }
       if (idx.idxLambung < 0) { for (var j4 = 0; j4 < h.length; j4++) { if (h[j4] === 'NO UNIT' || h[j4] === 'UNIT') { idx.idxLambung = j4; break; } } }
       return idx;
     }
@@ -1083,7 +1099,7 @@ function simpanPlanDariRows(rows) {
   rows.forEach(function(c) {
     if (!c || c.length < 5) return;
     var bl = parseInt(String(c[0] || '').trim());
-    var kode = String(c[2] || '').trim();
+    var kode = String(c[2] || '').trim().replace(/[\.\s]/g, '');
     var mm = kode.match(/510\d{5}/);
     if (!mm) return;
     kode = mm[0];
@@ -1129,7 +1145,7 @@ function simpanPlanHarian(rows, target) {
   for (var r2 = rowTgl + 1; r2 < rows.length; r2++) {
     var cc = rows[r2];
     if (!cc || cc.length < 4) continue;
-    var km = String(cc.join(' ')).match(/510\d{5}/);
+    var km = String(cc.join(' ')).replace(/[\.\s]/g, '').match(/510\d{5}/);
     if (!km) continue;
     var kode = km[0];
     if (!ALLOWED.has(kode)) continue;
@@ -1157,7 +1173,8 @@ function simpanKOBKSB_Parsed(rows, hdr, label) {
     if (hdr.idxCC >= 0) cols.push(c[hdr.idxCC]);
     cols.push(c.join(' '));
     for (var v = 0; v < cols.length; v++) {
-      var m = String(cols[v] || '').match(/510\d{5}/);
+      var bersih = String(cols[v] || '').replace(/[\.\s]/g, '');
+      var m = bersih.match(/510\d{5}/);
       if (m) { cc = m[0]; break; }
     }
     if (!cc || !ALLOWED.has(cc)) continue;
@@ -1178,7 +1195,7 @@ function simpanKOBKSB_Parsed(rows, hdr, label) {
       if (mm2) wk = 'Week ' + mm2[1];
     }
     if (!wk) {
-      var d = new Date(pd);
+      var d = new Date(toISODate(pd) || pd);
       if (!isNaN(d)) {
         var w = Math.ceil(d.getDate() / 7);
         if (w > 5) w = 5;
@@ -1187,24 +1204,27 @@ function simpanKOBKSB_Parsed(rows, hdr, label) {
     }
 
     var lamb = '', pit = '', section = '';
+    if (hdr.idxLambung >= 0) lamb = String(c[hdr.idxLambung] || '').trim().toUpperCase();
+    if ((!lamb || lamb === '-' || lamb === '0') && hdr.idxEquip >= 0) lamb = String(c[hdr.idxEquip] || '').trim().toUpperCase();
+
+    var cl = hdr.idxCluster >= 0 ? String(c[hdr.idxCluster] || '').trim().toUpperCase() : '';
+    var m2 = lamb ? MAINTP_MAP[lamb] : null;
+    pit = m2 ? m2.pit : '';
+    section = m2 ? m2.section : cl;
+
+    if (!pit) {
+      for (var vv = 0; vv < c.length; vv++) {
+        var s = String(c[vv] || '').trim().toUpperCase();
+        if (s === 'STK' || s === 'SENTUK') { pit = 'STK'; break; }
+        if (s === 'BLP' || s === 'BSSR') { pit = 'BLP'; break; }
+        if (s === 'HRM' || s === 'MHU') { pit = 'HRM'; break; }
+      }
+    }
+
     if (label === 'KOB') {
-      if (hdr.idxLambung >= 0) lamb = String(c[hdr.idxLambung] || '').trim().toUpperCase();
-      if ((!lamb || lamb === '-' || lamb === '0') && hdr.idxEquip >= 0) lamb = String(c[hdr.idxEquip] || '').trim().toUpperCase();
       var mo = hdr.idxModel >= 0 ? String(c[hdr.idxModel] || '').trim().toUpperCase() : '';
-      var cl = hdr.idxCluster >= 0 ? String(c[hdr.idxCluster] || '').trim().toUpperCase() : '';
       var kr = hdr.idxKat >= 0 ? String(c[hdr.idxKat] || '').trim().toUpperCase() : '';
       var kat = deteksiKategori(kr, c.join(' '));
-      var m2 = lamb ? MAINTP_MAP[lamb] : null;
-      pit = m2 ? m2.pit : '';
-      section = m2 ? m2.section : cl;
-      if (!pit) {
-        for (var vv = 0; vv < c.length; vv++) {
-          var s = String(c[vv] || '').trim().toUpperCase();
-          if (s === 'STK' || s === 'SENTUK') { pit = 'STK'; break; }
-          if (s === 'BLP' || s === 'BSSR') { pit = 'BLP'; break; }
-          if (s === 'HRM' || s === 'MHU') { pit = 'HRM'; break; }
-        }
-      }
       if (lamb && lamb !== '-' && lamb !== '0') {
         DATA.push({
           pit: pit, section: section, cluster: cl, model: mo, lambung: lamb,
@@ -1293,7 +1313,7 @@ function simpanService(rows) {
   DATA_SERVICE.sort(function(a, b) { return a.dev - b.dev; });
 }
 
-// Parsing khusus tab "apl service" (Baris 3 = Header: NO, MODEL UNIT, BRAND, PART NAME, CATEGORI, PN 1..3, MATERIAL 1..3, STATUS STOCK, PS1..PS4(G))
+// Parsing khusus tab "apl service"
 function simpanApl(rows) {
   APL_MAP = {};
   var cnt = 0, cntModel = 0, hRow = -1;
@@ -1452,8 +1472,25 @@ function loadSemua(force) {
     ambilRowsSheet(base, GID_SERVICE, force)
   ]).then(function(arr) {
     if (arr[3].length) simpanMAINTP(arr[3]);
-    if (arr[0].length) { var h = cariHeaderKOB(arr[0]); if (h) simpanKOBKSB_Parsed(arr[0], h, 'KOB'); }
-    if (arr[1].length) { var h2 = cariHeaderKOB(arr[1]); if (h2) simpanKOBKSB_Parsed(arr[1], h2, 'KSB'); }
+
+    if (arr[0].length) {
+      var h = cariHeaderKOB(arr[0]);
+      if (h) simpanKOBKSB_Parsed(arr[0], h, 'KOB');
+    }
+
+    if (arr[1].length) {
+      var h2 = cariHeaderKOB(arr[1]);
+      if (h2) {
+        simpanKOBKSB_Parsed(arr[1], h2, 'KSB');
+      } else {
+        var dbgKsb = document.getElementById('debugKOB');
+        if (dbgKsb) dbgKsb.textContent += '⚠️ [KSB] Header tidak cocok! Baris 1-3: ' + JSON.stringify(arr[1].slice(0, 3)) + '\n';
+      }
+    } else {
+      var dbgKsb0 = document.getElementById('debugKOB');
+      if (dbgKsb0) dbgKsb0.textContent += '⚠️ [KSB] 0 baris dari GID ' + GID_KSB + '\n';
+    }
+
     if (arr[2].length) simpanPlanDariRows(arr[2]);
     if (arr[4].length) simpanPlanHarian(arr[4], PLAN_STK_DAILY);
     if (arr[5].length) simpanPlanHarian(arr[5], PLAN_BLP_DAILY);
@@ -1468,9 +1505,22 @@ function loadSemua(force) {
     render();
 
     Promise.allSettled([
-      ambilRowsAplBaru().then(function(r) { if (r.length) simpanApl(r); }),
-      ambilRowsWeekly().then(function(r) { if (r.length) simpanWeekly(r); }),
-      ambilRowsPlanBase(base).then(function(r) { if (r.length) simpanPlanBaseDariRows(r); })
+      ambilRowsAplBaru().then(function(res) {
+        var rows = Array.isArray(res) ? res : (res && res.rows) || [];
+        var err = (!Array.isArray(res) && res && res.err) || '';
+        if (rows.length) simpanApl(rows);
+        else {
+          var dbg = document.getElementById('debugKOB');
+          if (dbg) dbg.textContent += '⚠️ [APL SERVICE] Gagal load: ' + (err || '0 baris') + '\n';
+        }
+      }),
+      ambilRowsWeekly().then(function(res) {
+        var rows = Array.isArray(res) ? res : (res && res.rows) || [];
+        if (rows.length) simpanWeekly(rows);
+      }),
+      ambilRowsPlanBase(base).then(function(r) {
+        if (r.length) simpanPlanBaseDariRows(r);
+      })
     ]).then(function() {
       document.getElementById('liveStatus').innerHTML = '🟢 LIVE - SEMUA SELESAI';
       render();
@@ -1790,16 +1840,13 @@ function cariModelApl(model) {
   var nNorm = norm(m);
   if (!nNorm) return null;
 
-  // 1. Cocok persis tanpa spasi/simbol (misal: "CMT 106" == "CMT106")
   for (var k in APL_MAP) { if (norm(k) === nNorm) return k; }
 
-  // 2. Cocok sebagian (misal: "CMT 106" ada di dalam "CMT106 (SANY)" atau sebaliknya)
   for (var k2 in APL_MAP) {
     var nk2 = norm(k2);
     if (nk2 && (nNorm.includes(nk2) || nk2.includes(nNorm))) return k2;
   }
 
-  // 3. Cocok berdasarkan kode huruf+angka utama (misal: "CMT106")
   var numMatch = nNorm.match(/[A-Z]+\d+/);
   if (numMatch) {
     for (var k3 in APL_MAP) {
