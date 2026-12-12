@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>REVIEW COST - FIX-62 - KOB + KSB + PLAN BASE</title>
+  <title>REVIEW COST - FIX-64 - KOB + KSB FULL</title>
   <style>
     * { box-sizing: border-box; }
     body { font-family: Arial, sans-serif; background: #f1f5f9; color: #0f172a; padding: 10px; margin: 0; }
@@ -88,7 +88,7 @@
     <div>
       <h1>REVIEW <span>COST</span></h1>
       <p style="margin:0;color:#64748b;font-size:12px;font-weight:700">
-        CEK COST — PLAN BASE + PLAN COST + ACT COST + COST PART TERTINGGI • MHU PROJECT • FIX-62
+        CEK COST — PLAN BASE + PLAN COST + ACT COST (KOB + KSB FULL) + COST PART TERTINGGI • MHU PROJECT • FIX-64
       </p>
       <small id="liveStatus" style="color:#16a34a;font-weight:800">⏳ Menghubungkan...</small>
       <small id="infoData">-</small>
@@ -162,7 +162,7 @@
       <div class="rumus-item">
         <b>1. Actual Cost (ACT)</b><br>
         <code>SUM(Cost KOB + KSB)</code><br>
-        Total biaya realisasi dari sheet KOB (unit) dan KSB (non-unit/umum) sesuai filter aktif.
+        Total biaya realisasi dari sheet KOB dan KSB per masing-masing Cost Element (COA).
       </div>
       <div class="rumus-item">
         <b>2. Selisih (Variance)</b><br>
@@ -369,14 +369,14 @@ function hitung(list) {
 function toISODate(s) {
   if (!s) return "";
   var t = String(s).trim();
-  var m = t.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+  var m = t.match(/^(\d{1,2})[\/\.\-](\d{1,2})[\/\.\-](\d{4})/);
   if (m) {
     var p1 = parseInt(m[1]), p2 = parseInt(m[2]);
     var day = p1, mon = p2;
     if (p2 > 12 && p1 <= 12) { mon = p1; day = p2; }
     return m[3] + '-' + String(mon).padStart(2, '0') + '-' + String(day).padStart(2, '0');
   }
-  var m2 = t.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  var m2 = t.match(/^(\d{4})[\/\.\-](\d{1,2})[\/\.\-](\d{1,2})/);
   if (m2) return m2[1] + '-' + String(m2[2]).padStart(2, '0') + '-' + String(m2[3]).padStart(2, '0');
   var d = new Date(t);
   if (!isNaN(d)) return d.toISOString().slice(0, 10);
@@ -429,7 +429,7 @@ function bulanDariTanggal(s) {
     var p1 = parseInt(m2[1]), p2 = parseInt(m2[2]);
     if (p1 > 12 && p2 <= 12) return p2;
     if (p2 > 12 && p1 <= 12) return p1;
-    return p2; // Default format Indonesia DD/MM/YYYY
+    return p2;
   }
   var m3 = String(s).match(/(\d{4})[\/\.\-](\d{1,2})[\/\.\-](\d{1,2})/);
   if (m3) return parseInt(m3[2]);
@@ -584,7 +584,7 @@ function pilihUnitCepat(u) {
 }
 
 // ============================================================================
-// 4. LOGIKA FILTER DATA AKTUAL & PLAN
+// 4. LOGIKA FILTER DATA AKTUAL (KOB + KSB) & PLAN
 // ============================================================================
 function filterTahunBulan(list) {
   var th = document.getElementById('tahunFilter').value;
@@ -774,7 +774,7 @@ function planBaseUntukFilter() {
 }
 
 // ============================================================================
-// 5. PENGAMBILAN & PARSING DATA DARI GOOGLE SHEETS
+// 5. PENGAMBILAN & PARSING DATA DARI GOOGLE SHEETS (HEADER KOB & KSB TERPISAH)
 // ============================================================================
 function parseCSV(t) {
   var rows = [], row = [], cur = '', inQ = false;
@@ -929,6 +929,7 @@ function simpanPlanBaseDariRows(rows) {
   render();
 }
 
+// 1. HEADER KHUSUS KOB
 function cariHeaderKOB(rows) {
   for (var hIdx = 0; hIdx < Math.min(15, rows.length); hIdx++) {
     var h = rows[hIdx].map(function(x) { return String(x || '').trim().toUpperCase(); });
@@ -942,7 +943,7 @@ function cariHeaderKOB(rows) {
       var idx = {
         hIdx: hIdx, idxDate: -1, idxVal: -1, idxCE: -1, idxQty: -1, idxWeek: -1,
         idxBulan: -1, idxCC: -1, idxLambung: -1, idxEquip: -1, idxModel: -1,
-        idxCluster: -1, idxKat: -1, idxMat: -1, idxDesc: -1
+        idxCluster: -1, idxKat: -1, idxMat: -1, idxDesc: -1, idxPit: -1
       };
       for (var j = 0; j < h.length; j++) {
         if ((h[j].includes('POSTING DATE') || h[j] === 'DATE') && idx.idxDate < 0) idx.idxDate = j;
@@ -965,6 +966,41 @@ function cariHeaderKOB(rows) {
       if (idx.idxLambung < 0) { for (var j4 = 0; j4 < h.length; j4++) { if (h[j4] === 'NO UNIT' || h[j4] === 'UNIT') { idx.idxLambung = j4; break; } } }
       return idx;
     }
+  }
+  return null;
+}
+
+// 2. HEADER KHUSUS KSB
+function cariHeaderKSB(rows) {
+  for (var hIdx = 0; hIdx < Math.min(20, rows.length); hIdx++) {
+    var h = rows[hIdx].map(function(x) { return String(x || '').trim().toUpperCase(); });
+    var idx = {
+      hIdx: hIdx, idxDate: -1, idxVal: -1, idxCE: -1, idxQty: -1, idxWeek: -1,
+      idxBulan: -1, idxCC: -1, idxLambung: -1, idxEquip: -1, idxModel: -1,
+      idxCluster: -1, idxKat: -1, idxMat: -1, idxDesc: -1, idxPit: -1
+    };
+    for (var j = 0; j < h.length; j++) {
+      var col = h[j];
+      if ((col.includes('POSTING DATE') || col === 'DATE' || col.includes('TANGGAL') || col === 'TGL' || col.includes('DOC. DATE')) && idx.idxDate < 0) idx.idxDate = j;
+      if ((col === 'VAL' || col.indexOf('VAL') === 0 || col.includes('AMOUNT') || col.includes('NILAI') || col === 'DEBIT' || col === 'RP' || col === 'TOTAL' || col.includes('LOCAL CURR')) && idx.idxVal < 0) idx.idxVal = j;
+      if ((col.includes('COST ELEMENT') || col === 'COA' || col.includes('AKUN') || col.includes('ACCOUNT') || col === 'KODE BIAYA' || col === 'GL ACCOUNT') && idx.idxCE < 0) idx.idxCE = j;
+      if ((col.includes('QUANTITY') || col === 'QTY') && idx.idxQty < 0) idx.idxQty = j;
+      if (col === 'WEEK' && idx.idxWeek < 0) idx.idxWeek = j;
+      if ((col === 'BULAN' || col === 'MONTH' || col === 'PERIOD') && idx.idxBulan < 0) idx.idxBulan = j;
+      if (col.includes('COST CENTER') && !col.includes('DESCR') && idx.idxCC < 0) idx.idxCC = j;
+      if ((col.includes('LAMBUNG') || col === 'NO UNIT' || col === 'UNIT') && idx.idxLambung < 0) idx.idxLambung = j;
+      if ((col === 'PIT' || col === 'SITE' || col === 'LOKASI') && idx.idxPit < 0) idx.idxPit = j;
+    }
+    if (idx.idxCE < 0) {
+      for (var rCheck = hIdx + 1; rCheck < Math.min(hIdx + 8, rows.length); rCheck++) {
+        var rowCheck = rows[rCheck] || [];
+        for (var cCheck = 0; cCheck < rowCheck.length; cCheck++) {
+          if (/510\d{5}/.test(String(rowCheck[cCheck] || ''))) { idx.idxCE = cCheck; break; }
+        }
+        if (idx.idxCE >= 0) break;
+      }
+    }
+    if (idx.idxVal >= 0 && idx.idxCE >= 0) return idx;
   }
   return null;
 }
@@ -1063,9 +1099,11 @@ function simpanPlanHarian(rows, target) {
 
 function simpanKOBKSB_Parsed(rows, hdr, label) {
   var cnt = 0, tot = 0;
+  var perCoaDebug = {};
+
   for (var i = hdr.hIdx + 1; i < rows.length; i++) {
     var c = rows[i];
-    if (!c || c.length < 3) continue;
+    if (!c || c.length < 2) continue;
 
     var cc = '';
     var cols = [];
@@ -1083,10 +1121,13 @@ function simpanKOBKSB_Parsed(rows, hdr, label) {
 
     var qty = hdr.idxQty >= 0 ? toNum(c[hdr.idxQty]) : 0;
     var pd = hdr.idxDate >= 0 ? String(c[hdr.idxDate] || '') : cariTanggalDiBaris(c);
+    if (!pd) pd = cariTanggalDiBaris(c);
+
     var th = tahunDariTanggal(pd);
     var bl = 0;
     if (hdr.idxBulan >= 0) bl = parseBulanTeks(c[hdr.idxBulan]);
     if (!bl || bl < 1 || bl > 12) bl = bulanDariTanggal(pd);
+    if (!bl || bl < 1 || bl > 12) bl = 1;
 
     var wk = '';
     if (hdr.idxWeek >= 0) {
@@ -1094,7 +1135,8 @@ function simpanKOBKSB_Parsed(rows, hdr, label) {
       if (mm2) wk = 'Week ' + mm2[1];
     }
     if (!wk) {
-      var d = new Date(pd);
+      var isoD = toISODate(pd);
+      var d = isoD ? new Date(isoD + 'T00:00:00') : new Date(pd);
       if (!isNaN(d)) {
         var w = Math.ceil(d.getDate() / 7);
         if (w > 5) w = 5;
@@ -1102,47 +1144,61 @@ function simpanKOBKSB_Parsed(rows, hdr, label) {
       } else wk = 'Week 1';
     }
 
-    var lamb = '', pit = '', section = '';
-    if (label === 'KOB') {
-      if (hdr.idxLambung >= 0) lamb = String(c[hdr.idxLambung] || '').trim().toUpperCase();
-      if ((!lamb || lamb === '-' || lamb === '0') && hdr.idxEquip >= 0) lamb = String(c[hdr.idxEquip] || '').trim().toUpperCase();
-      var mo = hdr.idxModel >= 0 ? String(c[hdr.idxModel] || '').trim().toUpperCase() : '';
-      var cl = hdr.idxCluster >= 0 ? String(c[hdr.idxCluster] || '').trim().toUpperCase() : '';
-      var kr = hdr.idxKat >= 0 ? String(c[hdr.idxKat] || '').trim().toUpperCase() : '';
-      var kat = deteksiKategori(kr, c.join(' '));
-      var m2 = lamb ? MAINTP_MAP[lamb] : null;
-      pit = m2 ? m2.pit : '';
-      section = m2 ? m2.section : cl;
-      if (!pit) {
-        for (var vv = 0; vv < c.length; vv++) {
-          var s = String(c[vv] || '').trim().toUpperCase();
-          if (s === 'STK' || s === 'SENTUK') { pit = 'STK'; break; }
-          if (s === 'BLP' || s === 'BSSR') { pit = 'BLP'; break; }
-          if (s === 'HRM' || s === 'MHU') { pit = 'HRM'; break; }
-        }
-      }
-      if (lamb && lamb !== '-' && lamb !== '0') {
-        DATA.push({
-          pit: pit, section: section, cluster: cl, model: mo, lambung: lamb,
-          kategori: kat, week: wk, cost: cost, qty: qty, costCenter: cc,
-          bebanNama: (BEBAN[cc] || cc).toUpperCase(), sumber: 'KOB',
-          tahun: th, bulan: bl, postingDate: pd,
-          matKode: hdr.idxMat >= 0 ? String(c[hdr.idxMat] || '').trim() : '',
-          matNama: hdr.idxDesc >= 0 ? String(c[hdr.idxDesc] || '').trim().toUpperCase() : ''
-        });
+    var lamb = '';
+    if (hdr.idxLambung >= 0) lamb = String(c[hdr.idxLambung] || '').trim().toUpperCase();
+    if ((!lamb || lamb === '-' || lamb === '0') && hdr.idxEquip >= 0) lamb = String(c[hdr.idxEquip] || '').trim().toUpperCase();
+
+    var mo = hdr.idxModel >= 0 ? String(c[hdr.idxModel] || '').trim().toUpperCase() : '';
+    var cl = hdr.idxCluster >= 0 ? String(c[hdr.idxCluster] || '').trim().toUpperCase() : '';
+    var kr = hdr.idxKat >= 0 ? String(c[hdr.idxKat] || '').trim().toUpperCase() : '';
+    var kat = deteksiKategori(kr, c.join(' '));
+
+    var m2 = (lamb && lamb !== '-' && lamb !== '0') ? MAINTP_MAP[lamb] : null;
+    var pit = m2 ? m2.pit : '';
+    var section = m2 ? m2.section : cl;
+
+    if (!pit && hdr.idxPit >= 0) {
+      var pVal = String(c[hdr.idxPit] || '').trim().toUpperCase();
+      if (pVal === 'BSSR' || pVal === 'BLP') pit = 'BLP';
+      else if (pVal === 'MHU' || pVal === 'HRM') pit = 'HRM';
+      else if (pVal === 'STK' || pVal === 'SENTUK') pit = 'STK';
+    }
+    if (!pit) {
+      for (var vv = 0; vv < c.length; vv++) {
+        var s = String(c[vv] || '').trim().toUpperCase();
+        if (s === 'STK' || s === 'SENTUK') { pit = 'STK'; break; }
+        if (s === 'BLP' || s === 'BSSR') { pit = 'BLP'; break; }
+        if (s === 'HRM' || s === 'MHU') { pit = 'HRM'; break; }
       }
     }
 
+    if (label === 'KOB' && lamb && lamb !== '-' && lamb !== '0') {
+      DATA.push({
+        pit: pit, section: section, cluster: cl, model: mo, lambung: lamb,
+        kategori: kat, week: wk, cost: cost, qty: qty, costCenter: cc,
+        bebanNama: (BEBAN[cc] || cc).toUpperCase(), sumber: 'KOB',
+        tahun: th, bulan: bl, postingDate: pd,
+        matKode: hdr.idxMat >= 0 ? String(c[hdr.idxMat] || '').trim() : '',
+        matNama: hdr.idxDesc >= 0 ? String(c[hdr.idxDesc] || '').trim().toUpperCase() : ''
+      });
+    }
+
     DATA_KOBKSB.push({
-      pit: pit, section: section, lambung: lamb || label, kategori: label, week: wk,
-      cost: cost, qty: qty, costCenter: cc, bebanNama: (BEBAN[cc] || cc).toUpperCase(),
-      sumber: label, tahun: th, bulan: bl, postingDate: pd
+      pit: pit, section: section, lambung: (lamb && lamb !== '-' && lamb !== '0') ? lamb : label,
+      kategori: label, week: wk, cost: cost, qty: qty,
+      costCenter: cc, bebanNama: (BEBAN[cc] || cc).toUpperCase(), sumber: label,
+      tahun: th, bulan: bl, postingDate: pd
     });
+
+    perCoaDebug[cc] = (perCoaDebug[cc] || 0) + cost;
     cnt++;
     tot += cost;
   }
+
   var dbg = document.getElementById('debugKOB');
-  if (dbg) dbg.textContent += '✅ [' + label + '] ' + cnt + ' baris | RP ' + fmt(tot) + '\n';
+  if (dbg) {
+    dbg.textContent += '✅ [' + label + '] ' + cnt + ' baris | RP ' + fmt(tot) + ' | COA: ' + Object.keys(perCoaDebug).length + ' jenis\n';
+  }
 }
 
 function simpanService(rows) {
@@ -1327,7 +1383,7 @@ function isiDropdownUnitOtomatis() {
 function loadSemua(force) {
   force = force || false;
   var base = baseDariPubhtml(document.getElementById('pubUrl').value.trim());
-  document.getElementById('liveStatus').innerHTML = '⏳ MEMUAT DATA...';
+  document.getElementById('liveStatus').innerHTML = '⏳ MEMUAT DATA KOB + KSB...';
   document.getElementById('debugKOB').textContent = '';
 
   DATA_KOBKSB = []; DATA = []; PLAN_M = {}; PLAN_W = {};
@@ -1348,15 +1404,15 @@ function loadSemua(force) {
   ]).then(function(arr) {
     if (arr[3].length) simpanMAINTP(arr[3]);
     if (arr[0].length) { var h = cariHeaderKOB(arr[0]); if (h) simpanKOBKSB_Parsed(arr[0], h, 'KOB'); }
-    if (arr[1].length) { var h2 = cariHeaderKOB(arr[1]); if (h2) simpanKOBKSB_Parsed(arr[1], h2, 'KSB'); }
+    if (arr[1].length) { var h2 = cariHeaderKSB(arr[1]); if (h2) simpanKOBKSB_Parsed(arr[1], h2, 'KSB'); }
     if (arr[2].length) simpanPlanDariRows(arr[2]);
     if (arr[4].length) simpanPlanHarian(arr[4], PLAN_STK_DAILY);
     if (arr[5].length) simpanPlanHarian(arr[5], PLAN_BLP_DAILY);
     if (arr[6].length) simpanPlanHarian(arr[6], PLAN_HRM_DAILY);
     if (arr[7].length) simpanService(arr[7]);
 
-    document.getElementById('infoData').innerHTML = '✅ ' + DATA.length + ' BARIS';
-    if (DATA_KOBKSB.length) document.getElementById('infoKOB').innerHTML = '✅ KOB+KSB: ' + DATA_KOBKSB.length;
+    document.getElementById('infoData').innerHTML = '✅ ' + DATA.length + ' BARIS UNIT';
+    if (DATA_KOBKSB.length) document.getElementById('infoKOB').innerHTML = '✅ TOTAL KOB+KSB: ' + DATA_KOBKSB.length + ' BARIS';
     isiDropdownTahun();
     isiDropdownUnitOtomatis();
     document.getElementById('liveStatus').innerHTML = '🟢 LIVE - DATA UTAMA SIAP';
@@ -1562,28 +1618,30 @@ function renderCost() {
   var sSch = hitung(listKobF.filter(function(d) { return d.kategori === 'SCHEDULE'; })).cost;
   var sUn = hitung(listKobF.filter(function(d) { return d.kategori === 'UNSCHEDULE'; })).cost;
   var sCm = hitung(listKobF.filter(function(d) { return d.kategori === 'COMMISSIONING'; })).cost;
+  var sKsb = hitung(listTotal.filter(function(d) { return d.sumber === 'KSB'; })).cost;
 
   var uniqUnit = {};
   listKobF.forEach(function(d) { uniqUnit[d.lambung] = 1; });
 
-  var h = '<div class="card"><h2>TOTAL — ' + labelPeriodeTxt + '</h2><small>' + listTotal.length + ' BARIS • ' + Object.keys(uniqUnit).length + ' UNIT</small><div class="row">' +
+  var h = '<div class="card"><h2>TOTAL — ' + labelPeriodeTxt + '</h2><small>' + listTotal.length + ' BARIS (KOB + KSB) • ' + Object.keys(uniqUnit).length + ' UNIT</small><div class="row">' +
     '<div class="mini" style="background:#FCE4D6"><b>' + totalBaseTxt + '</b><span>TOTAL PLAN BASE</span></div>' +
     '<div class="mini" style="background:#dcfce7"><b>RP ' + fmt(totalPlanCost) + '</b><span>TOTAL PLAN COST</span></div>' +
-    '<div class="mini" style="background:#fef9c3"><b>RP ' + fmt(totalAll.cost) + '</b><span>TOTAL ACT COST</span></div>' +
+    '<div class="mini" style="background:#fef9c3"><b>RP ' + fmt(totalAll.cost) + '</b><span>TOTAL ACT COST (KOB + KSB)</span></div>' +
     '<div class="mini"><b class="' + (PLAN_BASE_LOADED && selBase > 0 ? 'over' : 'under') + '">' + selBaseTxt + '</b><span>SELISIH PLAN BASE (ACT-BASE)</span></div>' +
     '<div class="mini"><b class="' + (selCost > 0 ? 'over' : 'under') + '">' + (selCost > 0 ? '+' : '') + 'RP ' + fmt(selCost) + '</b><span>SELISIH PLAN COST (ACT-COST)</span></div>' +
     '<div class="mini" style="background:#dbeafe"><b>' + pctBase + '%</b><span>ACH PLAN BASE</span></div>' +
     '<div class="mini" style="background:#dbeafe"><b>' + pctCost + '%</b><span>ACH PLAN COST</span></div>' +
-    '<div class="mini"><b>RP ' + fmt(sSch) + '</b><span>SCHEDULE</span></div>' +
-    '<div class="mini"><b>RP ' + fmt(sUn) + '</b><span>UNSCHEDULE</span></div>' +
-    '<div class="mini"><b>RP ' + fmt(sCm) + '</b><span>COMMISSIONING</span></div>' +
+    '<div class="mini"><b>RP ' + fmt(sSch) + '</b><span>SCHEDULE (KOB)</span></div>' +
+    '<div class="mini"><b>RP ' + fmt(sUn) + '</b><span>UNSCHEDULE (KOB)</span></div>' +
+    '<div class="mini"><b>RP ' + fmt(sCm) + '</b><span>COMMISSIONING (KOB)</span></div>' +
+    '<div class="mini" style="background:#f3e8ff"><b>RP ' + fmt(sKsb) + '</b><span>TOTAL KSB</span></div>' +
     '</div></div>';
 
   if (VIEW_AKTIF === 'REVIEW') {
     var headerBulan = BULAN_SHORT.map(function(b) { return '<th class="baseM" colspan="3">' + b + ' — BASE + COST + ACTUAL</th>'; }).join('');
     var headerBulan2 = BULAN_SHORT.map(function(b) { return '<th class="baseM">BASE ' + b + '</th><th class="planM">COST ' + b + '</th><th class="actM">ACTUAL ' + b + '</th>'; }).join('');
 
-    h += '<div class="card"><b>TABEL 1 — RINGKASAN PER COST ELEMENT (SCROLL KE KANAN UNTUK JAN-DES)</b><table style="min-width:5200px"><tr><th rowspan="2">COST ELEMENT</th><th rowspan="2">BEBAN BIAYA</th><th class="baseM" rowspan="2">PLAN BASE</th><th class="plan" rowspan="2">PLAN COST</th><th rowspan="2">ACTUAL</th><th rowspan="2">SELISIH PLAN BASE</th><th rowspan="2">SELISIH PLAN COST</th><th rowspan="2">ACH BASE (%)</th><th rowspan="2">ACH COST (%)</th>' + headerBulan + '</tr><tr>' + headerBulan2 + '</tr>';
+    h += '<div class="card"><b>TABEL 1 — RINGKASAN PER COST ELEMENT (KOB + KSB GABUNG SESUAI COA — SCROLL KE KANAN UNTUK JAN-DES)</b><table style="min-width:5200px"><tr><th rowspan="2">COST ELEMENT</th><th rowspan="2">BEBAN BIAYA</th><th class="baseM" rowspan="2">PLAN BASE</th><th class="plan" rowspan="2">PLAN COST</th><th rowspan="2">ACTUAL (KOB + KSB)</th><th rowspan="2">SELISIH PLAN BASE</th><th rowspan="2">SELISIH PLAN COST</th><th rowspan="2">ACH BASE (%)</th><th rowspan="2">ACH COST (%)</th>' + headerBulan + '</tr><tr>' + headerBulan2 + '</tr>';
 
     keys.forEach(function(k) {
       var b = perBeban[k];
@@ -1893,7 +1951,7 @@ function exportMaterialPDF() {
 function exportToExcel() {
   var el = VIEW_AKTIF === 'SERVICE' ? document.getElementById('hasilService') : VIEW_AKTIF === 'TOP_PART' ? document.getElementById('hasilTopPart') : document.getElementById('hasil');
   if (!el || !el.innerHTML.trim()) { alert('BELUM ADA DATA'); return; }
-  var nama = 'REVIEW_COST_FIX-62_' + VIEW_AKTIF + '_' + PIT_AKTIF + '_' + SECTION_AKTIF + '_' + PERIODE_AKTIF + '.xls';
+  var nama = 'REVIEW_COST_FIX-64_' + VIEW_AKTIF + '_' + PIT_AKTIF + '_' + SECTION_AKTIF + '_' + PERIODE_AKTIF + '.xls';
   var html = '<html><head><meta charset="UTF-8"><style>table{border-collapse:collapse}th,td{border:1px solid #000;padding:5px;font-size:11px}th{background:#1F4E78;color:#fff}</style></head><body>' + el.innerHTML + '</body></html>';
   var blob = new Blob([html], { type: 'application/vnd.ms-excel' });
   var url = URL.createObjectURL(blob);
