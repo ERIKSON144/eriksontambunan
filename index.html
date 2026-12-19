@@ -1,3 +1,41 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>REVIEW COST - FIX-74</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f1f5f9;color:#0f172a;padding:10px;margin:0}
+h1{margin:0;font-size:28px}h1 span{color:#f59e0b}
+.bar-green{display:flex;gap:0;flex-wrap:wrap;background:#92D050;border-radius:10px 10px 0 0;overflow:hidden;border:2px solid #548235}
+.bar-green button{flex:1 1 140px;padding:14px 8px;border:0;border-right:1px solid #548235;background:#92D050;font-weight:900;font-size:12px;cursor:pointer;text-transform:uppercase}
+.bar-green button.active{background:#0f172a;color:#fff}
+.bar-blue{display:flex;gap:0;flex-wrap:wrap;background:#00B0F0;border:2px solid #0070C0;border-top:0;overflow:hidden}
+.bar-blue button{flex:1 1 120px;padding:14px 8px;border:0;border-right:1px solid #0070C0;background:#00B0F0;font-weight:900;font-size:14px;cursor:pointer}
+.bar-blue button.active{background:#0f172a;color:#00B0F0}
+.bar-yellow{display:flex;gap:0;flex-wrap:wrap;background:#FFFF00;border:2px solid #BF8F00;border-top:0;overflow:hidden}
+.bar-yellow button{flex:1 1 110px;padding:12px 6px;border:0;border-right:1px solid #BF8F00;background:#FFFF00;font-weight:900;font-size:11px;cursor:pointer}
+.bar-yellow button.active{background:#0f172a;color:#FFFF00}
+.bar-red{display:flex;gap:0;flex-wrap:wrap;background:#FF0000;border:2px solid #990000;border-top:0;border-radius:0 0 10px 10px;overflow:hidden;margin-bottom:12px}
+.bar-red button{flex:1 1 110px;padding:12px 6px;border:0;border-right:1px solid #990000;background:#FF0000;color:#fff;font-weight:900;font-size:12px;cursor:pointer}
+.bar-red button.active{background:#0f172a;color:#FF0000}
+.filt{display:flex;gap:8px;flex-wrap:wrap;background:#fff;border-radius:10px;padding:10px;margin-bottom:10px}
+.filt select,.filt input{flex:1 1 150px;padding:10px;border-radius:8px;border:2px solid #facc15;font-weight:700;text-align:center;font-size:12px}
+.btn{padding:10px 14px;border:0;border-radius:8px;font-weight:800;cursor:pointer;font-size:12px}
+.card{background:#fff;border-radius:12px;padding:14px;margin-top:12px;overflow-x:auto}.card h2{margin:0;font-size:18px}.row{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}.mini{flex:1 1 160px;background:#f1f5f9;border-radius:10px;padding:10px;text-align:center}.mini b{display:block;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px;min-width:1400px}table.top10-u{min-width:1150px}table.top10-all{min-width:3800px}table.service-tbl{min-width:1100px}table.mat-tbl{min-width:950px}table.cat-tbl{min-width:0}
+th,td{border:1px solid #cbd5e1;padding:8px 6px;text-align:center;white-space:nowrap}th{background:#1F4E78;color:#fff}th.plan{background:#92D050;color:#000}td.plan{background:#e2efd9}th.planM{background:#92D050;color:#000}th.baseM{background:#FCE4D6;color:#000}th.actM{background:#1F4E78;color:#fff}th.top10{background:#334155;color:#fff}th.sub-sch{background:#dcfce7;color:#166534}th.sub-unsch{background:#fee2e2;color:#991b1b}th.sub-comm{background:#f3e8ff;color:#6b21a8}th.total{background:#0f172a;color:#fff}td.total{background:#f1f5f9;font-weight:800}
+table.cat-tbl th,table.cat-tbl td{white-space:normal!important;text-align:left;vertical-align:top;word-break:break-word}table.cat-tbl th{text-align:center}
+.over{color:#dc2626;font-weight:700}.under{color:#16a34a;font-weight:700}.unit-link{font-weight:700;text-decoration:underline;cursor:pointer;color:#1d4ed8}
+.st-ready{background:#dcfce7!important;color:#166534!important;font-weight:900}.st-nostock{background:#fee2e2!important;color:#991b1b!important;font-weight:900}.st-low{background:#fef9c3!important;color:#854d0e!important;font-weight:900}
+.catatan-box{margin-top:12px;border:2px solid #facc15;border-radius:10px;padding:10px;background:#fffbeb;text-align:left}
+.catatan-box b{display:block;font-size:12px;margin-bottom:4px}.catatan-box div{font-size:12px;white-space:pre-wrap;min-height:18px;border-bottom:1px dashed #cbd5e1;padding:4px 0}
+@media print{.no-print{display:none!important}}
+</style></head><body>
+<div style="background:#fff;border-radius:12px;padding:14px;margin-bottom:10px;display:flex;gap:12px;align-items:center;border-bottom:6px solid #facc15"><div style="font-size:40px">💰</div><div><h1>REVIEW <span>COST</span></h1><p style="margin:0;color:#64748b;font-size:12px;font-weight:700">FIX-74 | APL 482937646 | WEEKLY 1253614098 | PLAN BASE 871495259 | MAINTP SECTION AD | PIT AE</p><small id="liveStatus" style="color:#16a34a;font-weight:800">⏳ Menghubungkan...</small> <small id="infoData">-</small></div></div>
+<div class="bar-green no-print"><button class="active" data-view="REVIEW" onclick="setView('REVIEW')">REVIEW COST</button><button data-view="TOP_UNSCH" onclick="setView('TOP_UNSCH')">COST TERTINGGI UNSCHEDULE</button><button data-view="TOP_ALL" onclick="setView('TOP_ALL')">COST TERTINGGI ALL</button><button data-view="TOP_PART" onclick="setView('TOP_PART')">COST PART TERTINGGI</button><button data-view="SERVICE" onclick="setView('SERVICE')">PLAN SERVICE</button><button onclick="exportToExcel()">EXPORT EXCEL</button><button onclick="exportToPDF()">EXPORT PDF</button></div>
+<div class="bar-blue no-print"><button class="active" data-pit="ALL" onclick="setPIT('ALL')">ALL PIT</button><button data-pit="BLP" onclick="setPIT('BLP')">BLP</button><button data-pit="STK" onclick="setPIT('STK')">SENTUK</button><button data-pit="HRM" onclick="setPIT('HRM')">HRM</button></div>
+<div class="bar-yellow no-print"><button class="active" data-per="YEARLY" onclick="setPeriode('YEARLY')">YEARLY</button><button data-per="YTD" onclick="setPeriode('YTD')">YEAR TO DATE</button><button data-per="MONTHLY" onclick="setPeriode('MONTHLY')">MONTHLY</button><button data-per="MTD" onclick="setPeriode('MTD')">MONTH TO DATE</button><button data-per="WEEKLY" onclick="setPeriode('WEEKLY')">WEEKLY</button><button data-per="WTD" onclick="setPeriode('WTD')">WEEK TO DATE</button><button data-per="DAILY" onclick="setPeriode('DAILY')">DAILY</button></div>
+<div class="bar-red no-print"><button class="active" data-sec="ALL" onclick="setSection('ALL')">ALL</button><button data-sec="A2B" onclick="setSection('A2B')">A2B</button><button data-sec="WHELL" onclick="setSection('WHELL')">WHELL</button><button data-sec="DT" onclick="setSection('DT')">DT</button><button data-sec="SUPPORT" onclick="setSection('SUPPORT')">SUPPORT</button></div>
+<div class="filt no-print"><select id="tahunFilter" onchange="render()"><option value="ALL">SEMUA TAHUN</option></select><select id="bulanFilter" onchange="render()"><option value="ALL">SEMUA BULAN</option><option value="1">JAN</option><option value="2">FEB</option><option value="3">MAR</option><option value="4">APR</option><option value="5">MEI</option><option value="6">JUN</option><option value="7">JUL</option><option value="8">AGU</option><option value="9">SEP</option><option value="10">OKT</option><option value="11">NOV</option><option value="12">DES</option></select><input type="date" id="tglFilter" onchange="render()"><select id="selectUnit" onchange="pilihUnitDariDropdown()"><option value="">-- PILIH UNIT --</option></select><button class="btn" style="background:#0f172a;color:#fff" onclick="resetAll()">🔄 RESET</button><button class="btn" style="background:#bbf7d0" onclick="loadSemua(true)">🔄 SYNC SHEET</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px" class="no-print"><span style="background:#fef9c3;padding:7px 12px;border-radius:20px;font-size:12px;font-weight:700" id="pillFilter">VIEW: REVIEW | PIT: ALL | PERIODE: YEARLY</span><span style="background:#fff;padding:7px 12px;border-radius:20px;font-size:12px" id="infoKOB"></span><span style="background:#fff;padding:7px 12px;border-radius:20px;font-size:12px" id="infoPlan"></span><span style="background:#FFF2CC;padding:7px 12px;border-radius:20px;font-size:12px" id="infoBase">PLAN BASE: - BELUM LOAD</span></div>
+<div id="hasil"></div><div id="hasilTopPart"></div><div id="hasilService"></div><div id="hasilMaterial"></div>
 <script>
 function labelPeriode(p){if(p==='YTD')return 'YEAR TO DATE';if(p==='MTD')return 'MONTH TO DATE';if(p==='WTD')return 'WEEK TO DATE';return p;}
 var PUB_URL_DEFAULT="https://docs.google.com/spreadsheets/d/e/2PACX-1vSzPobcXwlsYr_GvPOd4MlOC_Lqk7hxRvV8I3oNKd0WG4d33RaqtbfM_f2rz8brIveW9m7LJv3cFoBn/pubhtml";
@@ -91,4 +129,4 @@ function pilihUnitCepat(u){u=String(u||'').toUpperCase();document.getElementById
 function exportToExcel(){var el=VIEW_AKTIF==='SERVICE'?document.getElementById('hasilService'):VIEW_AKTIF==='TOP_PART'?document.getElementById('hasilTopPart'):document.getElementById('hasil');if(!el||!el.innerHTML.trim()){alert('BELUM ADA DATA');return;}var nama='REVIEW_COST_FIX-74_'+VIEW_AKTIF+'_'+PIT_AKTIF+'_'+SECTION_AKTIF+'_'+PERIODE_AKTIF+'.xls';var html='<html><head><meta charset="UTF-8"><style>table{border-collapse:collapse}th,td{border:1px solid #000;padding:5px;font-size:11px}th{background:#1F4E78;color:#fff}</style></head><body>'+el.innerHTML+'</body></html>';var blob=new Blob([html],{type:'application/vnd.ms-excel'});var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download=nama;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}
 function exportToPDF(){window.print();}
 window.addEventListener('load',function(){loadSemua();});
-</script>
+</script></body></html>
