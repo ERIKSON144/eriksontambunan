@@ -42,7 +42,24 @@ var DATA=[],DATA_KOBKSB=[],VIEW_AKTIF='REVIEW',PIT_AKTIF='ALL',PERIODE_AKTIF='YE
 var ISO_DATE_CACHE={},IS_LOADING=false;
 var LS_CACHE_KEY='REVIEW_COST_FIX74_CACHE_V3',LS_CACHE_TTL_MS=1000*60*60*12;
 var LS_LIGHT_GIDS=["1539168799","1436106374","1355366489","1271477118","239801985","871495259"];
-var BEBAN={"51010501":"B. Pemk Sparepart","51010502":"B. Pemk Ban & Velg","51010503":"B. Pemakaian Oli","51010504":"B. Pemk Grease","51010505":"B. Pemk Coolant","51010506":"B. Pemk Consumable","51010802":"Beban Pemeliharaan Mesin","51010803":"Beban Pemeliharaan Alat Berat","51010804":"B. Mobils Kend/Unit","51010409":"B. Lab & Analisa Sampl","51010401":"B. Alat Tulis Kantor","51010807":"B. Tools","51010806":"B. Perltn & Perlengkpn","51010404":"Beban P3K"};
+
+// SUSUNAN BEBAN PERSIS MENGIKUTI GAMBAR PERTAMA:
+var BEBAN={
+  "51010501":"B. Pemk Sparepart",
+  "51010502":"B. Pemk Ban & Velg",
+  "51010503":"B. Pemakaian Oli",
+  "51010504":"B. Pemk Grease",
+  "51010505":"B. Pemk Coolant",
+  "51010506":"B. Pemk Consumable",
+  "51010802":"Beban Pemeliharaan Mesin",
+  "51010803":"Beban Pemeliharaan Alat Berat",
+  "51010804":"B. Mobils Kend/Unit",
+  "51010409":"B. Lab & Analisa Sampl",
+  "51010401":"B. Alat Tulis Kantor",
+  "51010807":"B. Tools",
+  "51010806":"B. Perltn & Perlengkpn",
+  "51010404":"Beban P3K"
+};
 var URUTAN_BEBAN=Object.keys(BEBAN),ALLOWED=new Set(URUTAN_BEBAN);
 var GID_KOB="674475942",GID_KSB="236236235",GID_PLAN="1436106374",GID_MAINTP="1539168799",GID_PLAN_BLP="1271477118",GID_PLAN_STK="1355366489",GID_PLAN_HRM="239801985",GID_PLANBASE="871495259";
 var BULAN_NAMES=["JANUARI","FEBRUARI","MARET","APRIL","MEI","JUNI","JULI","AGUSTUS","SEPTEMBER","OKTOBER","NOVEMBER","DESEMBER"],BULAN_SHORT=["JAN","FEB","MAR","APR","MEI","JUN","JUL","AGU","SEP","OKT","NOV","DES"];
@@ -199,9 +216,7 @@ function simpanKOBKSB_Parsed(rows,hdr,label){
       lamb=hdr.idxLambung>=0?String(c[hdr.idxLambung]||'').trim().toUpperCase():'';
       if((!lamb||lamb==='-'||lamb==='0')&&hdr.idxEquip>=0)lamb=String(c[hdr.idxEquip]||'').trim().toUpperCase();
       if(lamb&&lamb!=='-'&&lamb!=='0'){
-        var mo=hdr.idxModel>=0?String(c[hdr.idxModel]||'').trim().toUpperCase():'';
-        var cl=hdr.idxCluster>=0?String(c[hdr.idxCluster]||'').trim().toUpperCase():'';
-        var kr=hdr.idxKat>=0?String(c[hdr.idxKat]||'').trim().toUpperCase():'';
+        var mo=hdr.idxModel>=0?String(c[hdr.idxModel]||'').trim().toUpperCase():'',cl=hdr.idxCluster>=0?String(c[hdr.idxCluster]||'').trim().toUpperCase():'',kr=hdr.idxKat>=0?String(c[hdr.idxKat]||'').trim().toUpperCase():'';
         var kat=deteksiKategori(kr,c.join(' ')),m2=MAINTP_MAP[lamb];
         pit=m2?m2.pit:'';section=m2?m2.section:cl;
         if(!pit){for(var vv=0;vv<c.length;vv++){var s=String(c[vv]||'').trim().toUpperCase();if(s==='STK'||s==='BLP'||s==='HRM'){pit=s;break;}}}
